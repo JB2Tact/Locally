@@ -1,0 +1,754 @@
+{
+  "dll_network_import_audit": {
+    "cublas64_13.dll": {
+      "import_count": 2,
+      "network_dll_imports": []
+    },
+    "cublasLt64_13.dll": {
+      "import_count": 1,
+      "network_dll_imports": []
+    },
+    "ggml-base.dll": {
+      "import_count": 14,
+      "network_dll_imports": []
+    },
+    "ggml-cpu.dll": {
+      "import_count": 14,
+      "network_dll_imports": []
+    },
+    "ggml-cuda.dll": {
+      "import_count": 13,
+      "network_dll_imports": []
+    },
+    "ggml.dll": {
+      "import_count": 12,
+      "network_dll_imports": []
+    },
+    "llama.dll": {
+      "import_count": 14,
+      "network_dll_imports": []
+    },
+    "mtmd.dll": {
+      "import_count": 15,
+      "network_dll_imports": []
+    },
+    "nvblas64_13.dll": {
+      "import_count": 2,
+      "network_dll_imports": []
+    }
+  },
+  "live_probe_os_monitor": {
+    "elapsed_ms": 39094.7,
+    "observed_children": [
+      [
+        2404,
+        "nvidia-smi.exe"
+      ],
+      [
+        3024,
+        "nvidia-smi.exe"
+      ],
+      [
+        4580,
+        "nvidia-smi.exe"
+      ],
+      [
+        5664,
+        "nvidia-smi.exe"
+      ],
+      [
+        6612,
+        "nvidia-smi.exe"
+      ],
+      [
+        6988,
+        "nvidia-smi.exe"
+      ],
+      [
+        7188,
+        "nvidia-smi.exe"
+      ],
+      [
+        7264,
+        "nvidia-smi.exe"
+      ],
+      [
+        7412,
+        "nvidia-smi.exe"
+      ],
+      [
+        7512,
+        "cmd.exe"
+      ],
+      [
+        7612,
+        "nvidia-smi.exe"
+      ],
+      [
+        8376,
+        "nvidia-smi.exe"
+      ],
+      [
+        8772,
+        "git.exe"
+      ],
+      [
+        9240,
+        "git.exe"
+      ],
+      [
+        9240,
+        "nvidia-smi.exe"
+      ],
+      [
+        10876,
+        "nvidia-smi.exe"
+      ],
+      [
+        11356,
+        "nvidia-smi.exe"
+      ],
+      [
+        11368,
+        "nvidia-smi.exe"
+      ],
+      [
+        11760,
+        "nvidia-smi.exe"
+      ],
+      [
+        12196,
+        "nvidia-smi.exe"
+      ],
+      [
+        12416,
+        "nvidia-smi.exe"
+      ],
+      [
+        13212,
+        "nvidia-smi.exe"
+      ],
+      [
+        13812,
+        "nvidia-smi.exe"
+      ],
+      [
+        14224,
+        "nvidia-smi.exe"
+      ],
+      [
+        14532,
+        "nvidia-smi.exe"
+      ],
+      [
+        14588,
+        "nvidia-smi.exe"
+      ],
+      [
+        14616,
+        "nvidia-smi.exe"
+      ],
+      [
+        15780,
+        "nvidia-smi.exe"
+      ],
+      [
+        17188,
+        "nvidia-smi.exe"
+      ],
+      [
+        17248,
+        "nvidia-smi.exe"
+      ],
+      [
+        17336,
+        "nvidia-smi.exe"
+      ],
+      [
+        18080,
+        "nvidia-smi.exe"
+      ],
+      [
+        19272,
+        "nvidia-smi.exe"
+      ],
+      [
+        19380,
+        "nvidia-smi.exe"
+      ],
+      [
+        19648,
+        "nvidia-smi.exe"
+      ],
+      [
+        21128,
+        "nvidia-smi.exe"
+      ],
+      [
+        24852,
+        "nvidia-smi.exe"
+      ],
+      [
+        26136,
+        "nvidia-smi.exe"
+      ],
+      [
+        26172,
+        "nvidia-smi.exe"
+      ],
+      [
+        26468,
+        "nvidia-smi.exe"
+      ],
+      [
+        27040,
+        "nvidia-smi.exe"
+      ],
+      [
+        27444,
+        "nvidia-smi.exe"
+      ],
+      [
+        27592,
+        "nvidia-smi.exe"
+      ],
+      [
+        27936,
+        "nvidia-smi.exe"
+      ],
+      [
+        28412,
+        "nvidia-smi.exe"
+      ],
+      [
+        28468,
+        "nvidia-smi.exe"
+      ],
+      [
+        28720,
+        "nvidia-smi.exe"
+      ],
+      [
+        29272,
+        "nvidia-smi.exe"
+      ],
+      [
+        29276,
+        "nvidia-smi.exe"
+      ],
+      [
+        29292,
+        "nvidia-smi.exe"
+      ],
+      [
+        29400,
+        "nvidia-smi.exe"
+      ],
+      [
+        29448,
+        "nvidia-smi.exe"
+      ],
+      [
+        29608,
+        "nvidia-smi.exe"
+      ],
+      [
+        29660,
+        "nvidia-smi.exe"
+      ],
+      [
+        29720,
+        "nvidia-smi.exe"
+      ],
+      [
+        31380,
+        "nvidia-smi.exe"
+      ],
+      [
+        32496,
+        "nvidia-smi.exe"
+      ],
+      [
+        32996,
+        "nvidia-smi.exe"
+      ],
+      [
+        33016,
+        "nvidia-smi.exe"
+      ],
+      [
+        33088,
+        "nvidia-smi.exe"
+      ],
+      [
+        33616,
+        "nvidia-smi.exe"
+      ],
+      [
+        34028,
+        "nvidia-smi.exe"
+      ],
+      [
+        34212,
+        "nvidia-smi.exe"
+      ],
+      [
+        34316,
+        "nvidia-smi.exe"
+      ],
+      [
+        34584,
+        "nvidia-smi.exe"
+      ],
+      [
+        34640,
+        "nvidia-smi.exe"
+      ],
+      [
+        34756,
+        "nvidia-smi.exe"
+      ],
+      [
+        34864,
+        "nvidia-smi.exe"
+      ],
+      [
+        34880,
+        "nvidia-smi.exe"
+      ],
+      [
+        34892,
+        "nvidia-smi.exe"
+      ],
+      [
+        34964,
+        "nvidia-smi.exe"
+      ],
+      [
+        35148,
+        "nvidia-smi.exe"
+      ],
+      [
+        35192,
+        "nvidia-smi.exe"
+      ],
+      [
+        35444,
+        "nvidia-smi.exe"
+      ],
+      [
+        35720,
+        "python.exe"
+      ],
+      [
+        35940,
+        "nvidia-smi.exe"
+      ],
+      [
+        36396,
+        "nvidia-smi.exe"
+      ]
+    ],
+    "observed_connections": [],
+    "returncode": 1,
+    "socket_polls": 525
+  },
+  "live_probe_report": {
+    "backend_mode": "live",
+    "cases": [
+      {
+        "backend_mode": "live",
+        "case_id": "A",
+        "error": null,
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": true,
+        "parsed": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+        "status": "pass",
+        "timings": {
+          "completion_tokens_per_sec": 7.42,
+          "eval_ms": 2156.298,
+          "prompt_eval_ms": 978.921,
+          "prompt_tokens_per_sec": 86.83,
+          "total_ms": 3135.219,
+          "ttft_ms": 978.921
+        },
+        "usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 85,
+          "total_tokens": 101
+        }
+      },
+      {
+        "backend_mode": "live",
+        "case_id": "B",
+        "error": null,
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": true,
+        "parsed": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+        "status": "pass",
+        "timings": {
+          "completion_tokens_per_sec": 8.84,
+          "eval_ms": 1810.597,
+          "prompt_eval_ms": 369.498,
+          "prompt_tokens_per_sec": 235.45,
+          "total_ms": 2180.094,
+          "ttft_ms": 369.498
+        },
+        "usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 87,
+          "total_tokens": 103
+        }
+      },
+      {
+        "backend_mode": "live",
+        "case_id": "C",
+        "error": null,
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": true,
+        "parsed": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+        "status": "pass",
+        "timings": {
+          "completion_tokens_per_sec": 7.05,
+          "eval_ms": 2270.874,
+          "prompt_eval_ms": 371.381,
+          "prompt_tokens_per_sec": 234.26,
+          "total_ms": 2642.256,
+          "ttft_ms": 371.381
+        },
+        "usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 87,
+          "total_tokens": 103
+        }
+      },
+      {
+        "backend_mode": "live",
+        "case_id": "D",
+        "error": null,
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": true,
+        "parsed": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+        "status": "pass",
+        "timings": {
+          "completion_tokens_per_sec": 8.94,
+          "eval_ms": 1789.692,
+          "prompt_eval_ms": 358.794,
+          "prompt_tokens_per_sec": 239.69,
+          "total_ms": 2148.487,
+          "ttft_ms": 358.794
+        },
+        "usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 86,
+          "total_tokens": 102
+        }
+      },
+      {
+        "backend_mode": "live",
+        "case_id": "E",
+        "error": null,
+        "expected": {
+          "clarify": "metric"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": false,
+        "parsed": {
+          "clarify": "group"
+        },
+        "raw_text": "{\n  \"clarify\": \"group\"\n}",
+        "status": "wrong_choice",
+        "timings": {
+          "completion_tokens_per_sec": 7.23,
+          "eval_ms": 1383.475,
+          "prompt_eval_ms": 369.009,
+          "prompt_tokens_per_sec": 230.35,
+          "total_ms": 1752.484,
+          "ttft_ms": 369.009
+        },
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 85,
+          "total_tokens": 95
+        }
+      },
+      {
+        "backend_mode": "live",
+        "case_id": "F",
+        "error": null,
+        "expected": {
+          "clarify": "group"
+        },
+        "finish_reason": "stop",
+        "format_valid": true,
+        "intent_correct": true,
+        "parsed": {
+          "clarify": "group"
+        },
+        "raw_text": "{\n  \"clarify\": \"group\"\n}",
+        "status": "correct_clarification",
+        "timings": {
+          "completion_tokens_per_sec": 8.25,
+          "eval_ms": 1212.373,
+          "prompt_eval_ms": 380.703,
+          "prompt_tokens_per_sec": 218.02,
+          "total_ms": 1593.077,
+          "ttft_ms": 380.703
+        },
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 83,
+          "total_tokens": 93
+        }
+      }
+    ],
+    "command": "probe",
+    "memory_summary": {
+      "baseline_dedicated_vram_bytes": 3748659200,
+      "baseline_swap_used_bytes": 2742857728,
+      "collector": "psutil",
+      "dedicated_vram_delta_estimate_bytes": 3421503488,
+      "high_water_rss_bytes": 2462687232,
+      "peak_dedicated_vram_bytes": 7170162688,
+      "peak_process_rss_bytes": 2466877440,
+      "peak_swap_used_bytes": 3392634880,
+      "sample_count": 242,
+      "stage_snapshots": {
+        "post_case_A": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2426400768,
+          "swap_used_bytes": 3391692800
+        },
+        "post_case_B": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2429128704,
+          "swap_used_bytes": 3389464576
+        },
+        "post_case_C": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2462121984,
+          "swap_used_bytes": 3347419136
+        },
+        "post_case_D": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2436780032,
+          "swap_used_bytes": 3321774080
+        },
+        "post_case_E": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2438987776,
+          "swap_used_bytes": 3316162560
+        },
+        "post_case_F": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2447446016,
+          "swap_used_bytes": 3310272512
+        },
+        "post_close": {
+          "dedicated_vram_used_bytes": 3870294016,
+          "rss_bytes": 430264320,
+          "swap_used_bytes": 3295043584
+        },
+        "post_load": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2095644672,
+          "swap_used_bytes": 3316760576
+        },
+        "pre_case_A": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2095984640,
+          "swap_used_bytes": 3392634880
+        },
+        "pre_case_B": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2425827328,
+          "swap_used_bytes": 3389464576
+        },
+        "pre_case_C": {
+          "dedicated_vram_used_bytes": 7104102400,
+          "rss_bytes": 2431225856,
+          "swap_used_bytes": 3375702016
+        },
+        "pre_case_D": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2438762496,
+          "swap_used_bytes": 3332743168
+        },
+        "pre_case_E": {
+          "dedicated_vram_used_bytes": 7053770752,
+          "rss_bytes": 2466877440,
+          "swap_used_bytes": 3321774080
+        },
+        "pre_case_F": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2439016448,
+          "swap_used_bytes": 3316162560
+        },
+        "pre_close": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2440986624,
+          "swap_used_bytes": 3310272512
+        },
+        "pre_load": {
+          "dedicated_vram_used_bytes": 3748659200,
+          "rss_bytes": 27299840,
+          "swap_used_bytes": 2742857728
+        }
+      },
+      "swap_growth_bytes": 649777152,
+      "wddm_attribution_caveat": true
+    },
+    "reproducibility": {
+      "commit": "uncommitted",
+      "dependencies": {
+        "llama-cpp-python": "0.3.31",
+        "numpy": "2.4.6",
+        "psutil": "7.2.2",
+        "pytest": "9.2.0"
+      },
+      "platform": {
+        "machine": "AMD64",
+        "python_version": "3.11.4",
+        "release": "10",
+        "system": "Windows",
+        "version": "10.0.26200"
+      },
+      "requested_accelerator": "cuda",
+      "run_id": "run-20261223T021655Z-3fed0b20",
+      "sample_interval_ms": 100,
+      "timestamp_utc": "2026-12-23T02:16:55.560280+00:00"
+    },
+    "runtime": {
+      "backend_mode": "live",
+      "backend_name": "llama-cpp-python",
+      "binding_version": "0.3.31",
+      "chat_template": "qwen3-chatml",
+      "effective_accelerator": "cuda",
+      "effective_n_batch": 256,
+      "effective_n_ctx": 4096,
+      "effective_n_gpu_layers": -1,
+      "effective_n_ubatch": 128,
+      "gpu_offload_confirmed": true,
+      "kv_cache_theoretical_bytes": 603979776,
+      "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+      "load_ms": 8074.386,
+      "logits_all": false,
+      "model_id": "Qwen3-4B-Instruct-2507",
+      "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "n_threads": 10,
+      "quantization": "Q4_K_M",
+      "requested_accelerator": "cuda",
+      "requested_n_batch": 256,
+      "requested_n_ctx": 4096,
+      "requested_n_gpu_layers": -1,
+      "requested_n_ubatch": 128,
+      "warnings": []
+    },
+    "score": {
+      "format_valid": 6,
+      "intent_correct": 5,
+      "qualifies_for_integration": false,
+      "total": 6
+    },
+    "suite_sha256": "233b1e791306d452ac4bb81e389793ad5ca274adca95eacd0385c8c99a7c1f15",
+    "trace_path": "results/phase1/traces/probe-run-20261223T021655Z-3fed0b20.jsonl"
+  },
+  "live_probe_stderr": "ggml_cuda_init: found 1 CUDA devices (Total VRAM: 12287 MiB):\n  Device 0: NVIDIA GeForce RTX 3060, compute capability 8.6, VMM: yes, VRAM: 12287 MiB\nllama_context: n_ctx_seq (4096) < n_ctx_train (262144) -- the full capacity of the model will not be utilized",
+  "missing_model_os_monitor": {
+    "elapsed_ms": 2197.7,
+    "observed_children": [
+      [
+        15308,
+        "cmd.exe"
+      ],
+      [
+        26348,
+        "git.exe"
+      ],
+      [
+        26796,
+        "nvidia-smi.exe"
+      ],
+      [
+        31380,
+        "nvidia-smi.exe"
+      ],
+      [
+        32400,
+        "nvidia-smi.exe"
+      ],
+      [
+        33608,
+        "nvidia-smi.exe"
+      ],
+      [
+        33800,
+        "nvidia-smi.exe"
+      ],
+      [
+        34892,
+        "python.exe"
+      ],
+      [
+        35688,
+        "nvidia-smi.exe"
+      ],
+      [
+        36836,
+        "git.exe"
+      ]
+    ],
+    "observed_connections": [],
+    "returncode": 3,
+    "socket_polls": 32
+  },
+  "missing_model_stderr": "{\n  \"details\": {},\n  \"error_kind\": \"asset_error\",\n  \"exit_code\": 3,\n  \"message\": \"Approved model file is missing: C:\\\\Users\\\\Ripof\\\\AppData\\\\Local\\\\Temp\\\\tmpgfhjgcwg\\\\models\\\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf (expected Qwen3-4B-Instruct-2507 Q4_K_M, 2497281120 bytes, sha256=3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597). Never fetches replacements automatically.\",\n  \"status\": \"error\"\n}",
+  "python_network_guard_live_probe": {
+    "load_ms": 3042.16,
+    "returncode": 1,
+    "score": {
+      "format_valid": 6,
+      "intent_correct": 5,
+      "qualifies_for_integration": false,
+      "total": 6
+    }
+  }
+}

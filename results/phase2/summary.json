@@ -1,0 +1,205 @@
+{
+  "abcd_memory": {
+    "dedicated_vram_bytes": null,
+    "peak_host_rss_bytes": 69459968,
+    "swap_growth_bytes": 0
+  },
+  "abcd_scheduler_stats": {
+    "blocked_dependent_count": 0,
+    "cancelled_active_count": 0,
+    "cancelled_queued_count": 0,
+    "close_count": 1,
+    "generate_count": 10,
+    "headroom_pause_count": 0,
+    "load_count": 1,
+    "max_simultaneous_active": 1,
+    "queued_overflow_rejections": 0,
+    "reset_count": 10,
+    "runtime_unavailable": false,
+    "safety_margin_bytes": 512000000,
+    "timeout_count": 0
+  },
+  "execution_mode": "simulated_fake_backend_plus_real_deterministic_replay",
+  "ledger_row_count": 8,
+  "metadata": {
+    "commit": "uncommitted",
+    "dependencies": {
+      "llama-cpp-python": "0.3.31",
+      "numpy": "2.4.6",
+      "psutil": "7.2.2",
+      "pytest": "9.2.0"
+    },
+    "platform": {
+      "machine": "AMD64",
+      "python_version": "3.11.4",
+      "release": "10",
+      "system": "Windows",
+      "version": "10.0.26200"
+    },
+    "requested_accelerator": "cpu",
+    "run_id": "run-20261223T215149Z-16fedc6b",
+    "sample_interval_ms": 50,
+    "timestamp_utc": "2026-12-23T21:51:49.756220+00:00"
+  },
+  "python_socket_guard_blocked_zero_calls": true,
+  "restart_receipt": {
+    "completed_at": "2026-12-23T21:51:51.221574Z",
+    "group_count": 2,
+    "input_digest": "d2f616a19b1694ccb3705b1975193b4f0a639dbdc29bbcd3d426fa5a8cce4090",
+    "model_calls": 0,
+    "output_digest": "42d89d8f7c5f02b24416030754a353c136949747b20e5a8895c148b1ab5a3dbe",
+    "published_path": "C:\\Users\\Ripof\\AppData\\Local\\Temp\\locally_p2_eval_8pb6y9n7\\artifacts\\published\\run-20261223T215151Z-5b1529e7\\summary.csv",
+    "request_key": "sim-D-fresh-restart-1",
+    "row_count": 3,
+    "run_id": "run-20261223T215151Z-5b1529e7",
+    "schema_version": "phase2.v1",
+    "skill_id": "weekly_sales_report",
+    "skill_revision": 1,
+    "status": "completed",
+    "total_cents": 1450,
+    "total_formatted": "14.50",
+    "workspace_id": "ws-eval"
+  },
+  "scaling": {
+    "dedicated_vram_bytes": null,
+    "delay_seconds_per_call": 0.015,
+    "execution_mode": "simulated_fake_backend",
+    "fixed_total_workload_10": [
+      {
+        "batch_size": 1,
+        "completed": 10,
+        "correct_reports_per_minute": 3799.5,
+        "load_count": 1,
+        "max_queue_wait_ms": 0.0,
+        "max_simultaneous_active": 1,
+        "median_queue_wait_ms": 0.0,
+        "total_jobs": 10,
+        "wall_ms": 157.91
+      },
+      {
+        "batch_size": 2,
+        "completed": 10,
+        "correct_reports_per_minute": 3788.5,
+        "load_count": 1,
+        "max_queue_wait_ms": 32.0,
+        "max_simultaneous_active": 1,
+        "median_queue_wait_ms": 7.5,
+        "total_jobs": 10,
+        "wall_ms": 158.38
+      },
+      {
+        "batch_size": 5,
+        "completed": 10,
+        "correct_reports_per_minute": 3679.5,
+        "load_count": 1,
+        "max_queue_wait_ms": 63.0,
+        "max_simultaneous_active": 1,
+        "median_queue_wait_ms": 32.0,
+        "total_jobs": 10,
+        "wall_ms": 163.06
+      },
+      {
+        "batch_size": 10,
+        "completed": 10,
+        "correct_reports_per_minute": 3643.0,
+        "load_count": 1,
+        "max_queue_wait_ms": 141.0,
+        "max_simultaneous_active": 1,
+        "median_queue_wait_ms": 70.5,
+        "total_jobs": 10,
+        "wall_ms": 164.7
+      }
+    ],
+    "peak_host_rss_bytes": 36057088,
+    "swap_growth_bytes": 0,
+    "trace_ref": "results\\phase2\\traces\\phase2-sim-scaling-run-20261223T215149Z-16fedc6b.jsonl",
+    "variable_depth": [
+      {
+        "completed": 1,
+        "completion_tokens_total": 37,
+        "correct_reports_per_minute": 3905.5,
+        "failed": 0,
+        "jobs": 1,
+        "load_count": 1,
+        "max_queue_wait_ms": 0.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 15.0,
+        "median_queue_wait_ms": 0.0,
+        "model_calls": 1,
+        "prompt_tokens_total": 37,
+        "reset_count": 1,
+        "wall_ms": 15.36
+      },
+      {
+        "completed": 2,
+        "completion_tokens_total": 74,
+        "correct_reports_per_minute": 3871.9,
+        "failed": 0,
+        "jobs": 2,
+        "load_count": 1,
+        "max_queue_wait_ms": 16.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 16.0,
+        "median_queue_wait_ms": 8.0,
+        "model_calls": 2,
+        "prompt_tokens_total": 74,
+        "reset_count": 2,
+        "wall_ms": 30.99
+      },
+      {
+        "completed": 5,
+        "completion_tokens_total": 185,
+        "correct_reports_per_minute": 3861.5,
+        "failed": 0,
+        "jobs": 5,
+        "load_count": 1,
+        "max_queue_wait_ms": 63.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 16.0,
+        "median_queue_wait_ms": 31.0,
+        "model_calls": 5,
+        "prompt_tokens_total": 185,
+        "reset_count": 5,
+        "wall_ms": 77.69
+      },
+      {
+        "completed": 10,
+        "completion_tokens_total": 370,
+        "correct_reports_per_minute": 3720.8,
+        "failed": 0,
+        "jobs": 10,
+        "load_count": 1,
+        "max_queue_wait_ms": 141.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 16.0,
+        "median_queue_wait_ms": 70.5,
+        "model_calls": 10,
+        "prompt_tokens_total": 370,
+        "reset_count": 10,
+        "wall_ms": 161.26
+      }
+    ]
+  },
+  "stress_t13": {
+    "calc_ms": 58.41,
+    "cap_5001_rejected_cleanly": true,
+    "checker_passed": true,
+    "exact_total_match": true,
+    "file_bytes": 309229,
+    "groups": 1000,
+    "independent_check_ms": 53.96,
+    "peak_host_rss_bytes": 37650432,
+    "rows": 10000,
+    "swap_growth_bytes": 0,
+    "trace_ref": "results\\phase2\\traces\\phase2-stress-t13-run-20261223T215149Z-16fedc6b.jsonl"
+  },
+  "transcript_vtt_summary": {
+    "missing_modalities": [
+      "video",
+      "audio"
+    ],
+    "modality": "transcript_only",
+    "observation_count": 3,
+    "source_digest": "7bf1f36bc3ad7b5b1f9cef3d9c1a382edfd7ed1e71cfefaceb29fd1b0acb0ae8"
+  }
+}

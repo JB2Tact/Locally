@@ -1,0 +1,24 @@
+# Locally Core — Phase 1 diagnostic CPU-only fallback configuration
+# Labeled separately; a CPU run cannot certify GPU execution.
+
+[model]
+model_root = "models"
+path = "models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+manifest = "models/manifest.json"
+accelerator = "cpu"
+n_gpu_layers = 0
+backend = "embedded"
+
+[inference]
+n_ctx = 4096
+n_batch = 256
+n_ubatch = 128
+max_new_tokens = 96
+temperature = 0.0
+seed = 42
+logits_all = false
+timeout_seconds = 120.0
+
+[measurement]
+sample_interval_ms = 100
+results_dir = "results/phase1"

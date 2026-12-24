@@ -1,0 +1,60 @@
+{"id": "U01", "category": "region_gross", "input": "Break down total revenue before any refunds across each geographic region.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U02", "category": "region_gross", "input": "Give me pre-refund sales totals grouped by territory region.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U03", "category": "region_gross", "input": "How much gross sales volume did each region generate this quarter?", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U04", "category": "region_gross", "input": "Summarize regional sales figures excluding refund deductions.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U05", "category": "region_gross", "input": "List every region alongside its unadjusted sales before returns or refunds.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U06", "category": "region_gross", "input": "We need gross sales broken out by sales region for the board deck.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U07", "category": "region_gross", "input": "Compare sales before refunds across all regions.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U08", "category": "region_gross", "input": "Report each region's top-line gross sales prior to refunds.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U09", "category": "region_gross", "input": "Calculate total regional bookings before subtracting refunds.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U10", "category": "region_gross", "input": "Pull a region-by-region summary of gross sales.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "U11", "category": "region_net", "input": "Compute net sales after refunds for every region.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U12", "category": "region_net", "input": "Show regional revenue once customer refunds have been subtracted.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U13", "category": "region_net", "input": "How much did each region keep in sales after accounting for refunds?", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U14", "category": "region_net", "input": "Group net sales by region for the monthly close.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U15", "category": "region_net", "input": "Subtract refunds from gross sales and total the result per region.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U16", "category": "region_net", "input": "Break out post-refund sales by geographic region.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U17", "category": "region_net", "input": "I need net regional sales with refunds removed.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U18", "category": "region_net", "input": "Summarize each region's earnings less refunds.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U19", "category": "region_net", "input": "Prepare a region-level breakdown of net sales.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U20", "category": "region_net", "input": "For all regions, report sales net of refunds.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "U21", "category": "product_gross", "input": "Show gross sales totaled by product.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U22", "category": "product_gross", "input": "Break down pre-refund revenue for every product line.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U23", "category": "product_gross", "input": "What were total sales before refunds per product?", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U24", "category": "product_gross", "input": "Rank each product by gross sales excluding refund deductions.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U25", "category": "product_gross", "input": "List product-level sales prior to any refunds.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U26", "category": "product_gross", "input": "Summarize gross revenue grouped by product.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U27", "category": "product_gross", "input": "Calculate unadjusted sales before refunds across all products.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U28", "category": "product_gross", "input": "Give me product sales without subtracting refunds.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U29", "category": "product_gross", "input": "Compare top-line gross sales across products.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U30", "category": "product_gross", "input": "Report each product's sales before deducting refunds.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "U31", "category": "product_net", "input": "Show net sales grouped by product.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U32", "category": "product_net", "input": "Calculate post-refund revenue for each product.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U33", "category": "product_net", "input": "Deduct refunds from gross sales and summarize by product.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U34", "category": "product_net", "input": "How much revenue did each product retain after refunds?", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U35", "category": "product_net", "input": "Break out sales less refunds across products.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U36", "category": "product_net", "input": "Give me product-level net sales for the quarter.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U37", "category": "product_net", "input": "List every product with its sales net of refunds.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U38", "category": "product_net", "input": "Subtract refunds for each product and show the totals.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U39", "category": "product_net", "input": "Report net earnings per product after customer refunds.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U40", "category": "product_net", "input": "Compare product performance using sales after refunds.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "U41", "category": "clarify_metric", "input": "Summarize last month's sales by region.", "expected": {"clarify": "metric"}}
+{"id": "U42", "category": "clarify_metric", "input": "Put together a regional sales breakdown for leadership.", "expected": {"clarify": "metric"}}
+{"id": "U43", "category": "clarify_metric", "input": "Show how much each product sold this week.", "expected": {"clarify": "metric"}}
+{"id": "U44", "category": "clarify_metric", "input": "Give me a product-by-product sales table.", "expected": {"clarify": "metric"}}
+{"id": "U45", "category": "clarify_metric", "input": "Compare sales totals across our regions.", "expected": {"clarify": "metric"}}
+{"id": "U46", "category": "clarify_metric", "input": "Generate the quarterly product sales overview.", "expected": {"clarify": "metric"}}
+{"id": "U47", "category": "clarify_metric", "input": "Break down sales performance per region.", "expected": {"clarify": "metric"}}
+{"id": "U48", "category": "clarify_metric", "input": "List total sales for each product in the catalog.", "expected": {"clarify": "metric"}}
+{"id": "U49", "category": "clarify_metric", "input": "How did each region perform on sales this month?", "expected": {"clarify": "metric"}}
+{"id": "U50", "category": "clarify_metric", "input": "Build a sales report organized by product.", "expected": {"clarify": "metric"}}
+{"id": "U51", "category": "clarify_group", "input": "Report gross sales before refunds for this week.", "expected": {"clarify": "group"}}
+{"id": "U52", "category": "clarify_group", "input": "Calculate total net sales after subtracting refunds.", "expected": {"clarify": "group"}}
+{"id": "U53", "category": "clarify_group", "input": "Show sales before any refunds were issued.", "expected": {"clarify": "group"}}
+{"id": "U54", "category": "clarify_group", "input": "Prepare the net sales summary with refunds deducted.", "expected": {"clarify": "group"}}
+{"id": "U55", "category": "clarify_group", "input": "Give me gross revenue excluding refunds.", "expected": {"clarify": "group"}}
+{"id": "U56", "category": "clarify_group", "input": "We need a breakdown of post-refund sales for Q3.", "expected": {"clarify": "group"}}
+{"id": "U57", "category": "clarify_group", "input": "Summarize revenue prior to refunds.", "expected": {"clarify": "group"}}
+{"id": "U58", "category": "clarify_group", "input": "Show what we earned less refunds this period.", "expected": {"clarify": "group"}}
+{"id": "U59", "category": "clarify_group", "input": "Pull the gross sales figures before returns.", "expected": {"clarify": "group"}}
+{"id": "U60", "category": "clarify_group", "input": "Compile the net sales report after refunds.", "expected": {"clarify": "group"}}

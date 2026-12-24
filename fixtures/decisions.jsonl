@@ -1,0 +1,6 @@
+{"id": "A", "input": "Show sales before refunds by region.", "expected": {"group": "Region", "metric": "gross"}}
+{"id": "B", "input": "Deduct refunds from sales for each region.", "expected": {"group": "Region", "metric": "net"}}
+{"id": "C", "input": "For each product, show sales before refunds.", "expected": {"group": "Product", "metric": "gross"}}
+{"id": "D", "input": "Show what each product earned after refunds.", "expected": {"group": "Product", "metric": "net"}}
+{"id": "E", "input": "Prepare the weekly regional sales report.", "expected": {"clarify": "metric"}}
+{"id": "F", "input": "Show sales after refunds.", "expected": {"clarify": "group"}}

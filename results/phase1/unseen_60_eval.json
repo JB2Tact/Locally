@@ -1,0 +1,2816 @@
+{
+  "baseline_rows": [
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U01",
+      "input": "Break down total revenue before any refunds across each geographic region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 679.41,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U02",
+      "input": "Give me pre-refund sales totals grouped by territory region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 586.57,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U03",
+      "input": "How much gross sales volume did each region generate this quarter?",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 415.25,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U04",
+      "input": "Summarize regional sales figures excluding refund deductions.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 563.54,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U05",
+      "input": "List every region alongside its unadjusted sales before returns or refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 558.06,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U06",
+      "input": "We need gross sales broken out by sales region for the board deck.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 556.74,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U07",
+      "input": "Compare sales before refunds across all regions.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 554.5,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U08",
+      "input": "Report each region's top-line gross sales prior to refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 411.83,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U09",
+      "input": "Calculate total regional bookings before subtracting refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 554.15,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U10",
+      "input": "Pull a region-by-region summary of gross sales.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 561.11,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U11",
+      "input": "Compute net sales after refunds for every region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 553.66,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U12",
+      "input": "Show regional revenue once customer refunds have been subtracted.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 557.12,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U13",
+      "input": "How much did each region keep in sales after accounting for refunds?",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 553.29,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U14",
+      "input": "Group net sales by region for the monthly close.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 563.26,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U15",
+      "input": "Subtract refunds from gross sales and total the result per region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 552.23,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U16",
+      "input": "Break out post-refund sales by geographic region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 555.53,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U17",
+      "input": "I need net regional sales with refunds removed.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 552.98,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U18",
+      "input": "Summarize each region's earnings less refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 547.44,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U19",
+      "input": "Prepare a region-level breakdown of net sales.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 553.67,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U20",
+      "input": "For all regions, report sales net of refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 549.57,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U21",
+      "input": "Show gross sales totaled by product.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 553.7,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U22",
+      "input": "Break down pre-refund revenue for every product line.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 552.08,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U23",
+      "input": "What were total sales before refunds per product?",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 554.29,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U24",
+      "input": "Rank each product by gross sales excluding refund deductions.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 557.58,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U25",
+      "input": "List product-level sales prior to any refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 555.04,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U26",
+      "input": "Summarize gross revenue grouped by product.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 406.14,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U27",
+      "input": "Calculate unadjusted sales before refunds across all products.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 553.97,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U28",
+      "input": "Give me product sales without subtracting refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 554.16,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U29",
+      "input": "Compare top-line gross sales across products.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 562.06,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "id": "U30",
+      "input": "Report each product's sales before deducting refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 408.84,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U31",
+      "input": "Show net sales grouped by product.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 555.07,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U32",
+      "input": "Calculate post-refund revenue for each product.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 552.17,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U33",
+      "input": "Deduct refunds from gross sales and summarize by product.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 561.81,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U34",
+      "input": "How much revenue did each product retain after refunds?",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 560.58,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U35",
+      "input": "Break out sales less refunds across products.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 555.86,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U36",
+      "input": "Give me product-level net sales for the quarter.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 559.37,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U37",
+      "input": "List every product with its sales net of refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 555.06,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U38",
+      "input": "Subtract refunds for each product and show the totals.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 551.13,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U39",
+      "input": "Report net earnings per product after customer refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 546.9,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "id": "U40",
+      "input": "Compare product performance using sales after refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 549.1,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U41",
+      "input": "Summarize last month's sales by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 551.43,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U42",
+      "input": "Put together a regional sales breakdown for leadership.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 556.33,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U43",
+      "input": "Show how much each product sold this week.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 550.6,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U44",
+      "input": "Give me a product-by-product sales table.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 551.69,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U45",
+      "input": "Compare sales totals across our regions.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 542.4,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U46",
+      "input": "Generate the quarterly product sales overview.",
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "group"
+      },
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 379.92,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U47",
+      "input": "Break down sales performance per region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 512.96,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U48",
+      "input": "List total sales for each product in the catalog.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 508.86,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U49",
+      "input": "How did each region perform on sales this month?",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 516.14,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "id": "U50",
+      "input": "Build a sales report organized by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 513.83,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U51",
+      "input": "Report gross sales before refunds for this week.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 381.38,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U52",
+      "input": "Calculate total net sales after subtracting refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 512.19,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U53",
+      "input": "Show sales before any refunds were issued.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 386.55,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U54",
+      "input": "Prepare the net sales summary with refunds deducted.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 512.22,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U55",
+      "input": "Give me gross revenue excluding refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 512.1,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U56",
+      "input": "We need a breakdown of post-refund sales for Q3.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "group"
+      },
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "correct_clarification",
+      "total_ms": 349.94,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U57",
+      "input": "Summarize revenue prior to refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 381.87,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U58",
+      "input": "Show what we earned less refunds this period.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 518.72,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U59",
+      "input": "Pull the gross sales figures before returns.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 378.07,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "id": "U60",
+      "input": "Compile the net sales report after refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 514.75,
+      "wrong_confident_action": true
+    }
+  ],
+  "baseline_unassisted_summary": {
+    "accuracy_pct": 68.33,
+    "avg_ms": 523.61,
+    "by_category": {
+      "clarify_group": {
+        "accuracy_pct": 10.0,
+        "intent_correct": 1,
+        "total": 10,
+        "wrong_confident_actions": 9
+      },
+      "clarify_metric": {
+        "accuracy_pct": 0.0,
+        "intent_correct": 0,
+        "total": 10,
+        "wrong_confident_actions": 9
+      },
+      "product_gross": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "product_net": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "region_gross": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "region_net": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      }
+    },
+    "format_valid": 60,
+    "intent_correct": 41,
+    "median_ms": 552.2,
+    "pass_threshold_pct": 70.0,
+    "passed_threshold": false,
+    "total_cases": 60,
+    "wrong_confident_actions": 18
+  },
+  "evaluated_at_utc": "2026-12-23T22:02:39.762075+00:00",
+  "exp6b_assisted_summary": {
+    "accuracy_pct": 96.67,
+    "avg_ms": 1307.06,
+    "by_category": {
+      "clarify_group": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "clarify_metric": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "product_gross": {
+        "accuracy_pct": 90.0,
+        "intent_correct": 9,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "product_net": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      },
+      "region_gross": {
+        "accuracy_pct": 90.0,
+        "intent_correct": 9,
+        "total": 10,
+        "wrong_confident_actions": 1
+      },
+      "region_net": {
+        "accuracy_pct": 100.0,
+        "intent_correct": 10,
+        "total": 10,
+        "wrong_confident_actions": 0
+      }
+    },
+    "format_valid": 60,
+    "intent_correct": 58,
+    "median_ms": 1240.71,
+    "pass_threshold_pct": 70.0,
+    "passed_threshold": true,
+    "total_cases": 60,
+    "wrong_confident_actions": 1
+  },
+  "exp6b_rows": [
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "geographic region"
+      },
+      "id": "U01",
+      "input": "Break down total revenue before any refunds across each geographic region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "total revenue before any refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1292.42,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "grouped by territory region"
+      },
+      "id": "U02",
+      "input": "Give me pre-refund sales totals grouped by territory region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "pre-refund"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1176.83,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "each region"
+      },
+      "id": "U03",
+      "input": "How much gross sales volume did each region generate this quarter?",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 960.32,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Summarize regional sales figures excluding refund deductions."
+      },
+      "id": "U04",
+      "input": "Summarize regional sales figures excluding refund deductions.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "excluding refund deductions"
+      },
+      "reasons": [],
+      "status": "wrong_choice",
+      "total_ms": 1474.98,
+      "wrong_confident_action": true
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "List every region alongside its unadjusted sales before returns or refunds."
+      },
+      "id": "U05",
+      "input": "List every region alongside its unadjusted sales before returns or refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "unadjusted sales before returns or refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1962.42,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "sales region"
+      },
+      "id": "U06",
+      "input": "We need gross sales broken out by sales region for the board deck.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross sales"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1039.63,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Compare sales before refunds across all regions."
+      },
+      "id": "U07",
+      "input": "Compare sales before refunds across all regions.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "sales before refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1355.28,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Report each region's top-line gross sales prior to refunds."
+      },
+      "id": "U08",
+      "input": "Report each region's top-line gross sales prior to refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1463.16,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Calculate total regional bookings before subtracting refunds."
+      },
+      "id": "U09",
+      "input": "Calculate total regional bookings before subtracting refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "total regional bookings before subtracting refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1609.56,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_gross",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Pull a region-by-region summary of gross sales."
+      },
+      "id": "U10",
+      "input": "Pull a region-by-region summary of gross sales.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross sales"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1408.48,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "every region"
+      },
+      "id": "U11",
+      "input": "Compute net sales after refunds for every region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net sales after refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1143.76,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Show regional revenue once customer refunds have been subtracted."
+      },
+      "id": "U12",
+      "input": "Show regional revenue once customer refunds have been subtracted.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "revenue"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1463.85,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "each region"
+      },
+      "id": "U13",
+      "input": "How much did each region keep in sales after accounting for refunds?",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "sales after accounting for refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1200.08,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Group net sales by region for the monthly close."
+      },
+      "id": "U14",
+      "input": "Group net sales by region for the monthly close.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1381.87,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Subtract refunds from gross sales and total the result per region."
+      },
+      "id": "U15",
+      "input": "Subtract refunds from gross sales and total the result per region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "Subtract refunds from gross sales and total the result per region."
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 2208.21,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "geographic region"
+      },
+      "id": "U16",
+      "input": "Break out post-refund sales by geographic region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "post-refund sales"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1201.28,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "net regional sales with refunds removed"
+      },
+      "id": "U17",
+      "input": "I need net regional sales with refunds removed.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net regional sales with refunds removed"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1307.34,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Summarize each region's earnings less refunds."
+      },
+      "id": "U18",
+      "input": "Summarize each region's earnings less refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "Summarize each region's earnings less refunds."
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1688.16,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Prepare a region-level breakdown of net sales."
+      },
+      "id": "U19",
+      "input": "Prepare a region-level breakdown of net sales.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net sales"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1216.34,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "region_net",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "For all regions, report sales net of refunds."
+      },
+      "id": "U20",
+      "input": "For all regions, report sales net of refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "sales net of refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1352.32,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Show gross sales totaled by product."
+      },
+      "id": "U21",
+      "input": "Show gross sales totaled by product.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1090.37,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "every product line"
+      },
+      "id": "U22",
+      "input": "Break down pre-refund revenue for every product line.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "pre-refund"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1152.5,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "per product"
+      },
+      "id": "U23",
+      "input": "What were total sales before refunds per product?",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "total sales before refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1057.68,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Rank each product by gross sales excluding refund deductions."
+      },
+      "id": "U24",
+      "input": "Rank each product by gross sales excluding refund deductions.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1250.34,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "List product-level sales prior to any refunds."
+      },
+      "id": "U25",
+      "input": "List product-level sales prior to any refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "sales prior to any refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1429.05,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "grouped by product"
+      },
+      "id": "U26",
+      "input": "Summarize gross revenue grouped by product.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1047.8,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Calculate unadjusted sales before refunds across all products."
+      },
+      "id": "U27",
+      "input": "Calculate unadjusted sales before refunds across all products.",
+      "intent_correct": false,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "unadjusted sales before refunds"
+      },
+      "reasons": [],
+      "status": "wrong_choice",
+      "total_ms": 1637.07,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "product sales"
+      },
+      "id": "U28",
+      "input": "Give me product sales without subtracting refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "product sales without subtracting refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1236.28,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Compare top-line gross sales across products."
+      },
+      "id": "U29",
+      "input": "Compare top-line gross sales across products.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1243.44,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_gross",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Report each product's sales before deducting refunds."
+      },
+      "id": "U30",
+      "input": "Report each product's sales before deducting refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "sales before deducting refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1556.88,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "grouped by product"
+      },
+      "id": "U31",
+      "input": "Show net sales grouped by product.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net sales"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1132.65,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "each product"
+      },
+      "id": "U32",
+      "input": "Calculate post-refund revenue for each product.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "post-refund revenue"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1261.14,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "summarize by product"
+      },
+      "id": "U33",
+      "input": "Deduct refunds from gross sales and summarize by product.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "Deduct refunds from gross sales and summarize by product."
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1650.05,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "each product"
+      },
+      "id": "U34",
+      "input": "How much revenue did each product retain after refunds?",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "revenue did each product retain after refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1485.59,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Break out sales less refunds across products."
+      },
+      "id": "U35",
+      "input": "Break out sales less refunds across products.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "sales less refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1341.87,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "product-level net sales"
+      },
+      "id": "U36",
+      "input": "Give me product-level net sales for the quarter.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1084.27,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "List every product with its sales net of refunds."
+      },
+      "id": "U37",
+      "input": "List every product with its sales net of refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "sales net of refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1618.0,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Subtract refunds for each product and show the totals."
+      },
+      "id": "U38",
+      "input": "Subtract refunds for each product and show the totals.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "Subtract refunds for each product and show the totals."
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 2003.57,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Report net earnings per product after customer refunds."
+      },
+      "id": "U39",
+      "input": "Report net earnings per product after customer refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1193.78,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "product_net",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Compare product performance using sales after refunds."
+      },
+      "id": "U40",
+      "input": "Compare product performance using sales after refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "sales after refunds"
+      },
+      "reasons": [],
+      "status": "pass",
+      "total_ms": 1218.24,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Summarize last month's sales by region."
+      },
+      "id": "U41",
+      "input": "Summarize last month's sales by region.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1196.28,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Put together a regional sales breakdown for leadership."
+      },
+      "id": "U42",
+      "input": "Put together a regional sales breakdown for leadership.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": null
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1095.21,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Show how much each product sold this week."
+      },
+      "id": "U43",
+      "input": "Show how much each product sold this week.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": null
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1090.46,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "product-by-product"
+      },
+      "id": "U44",
+      "input": "Give me a product-by-product sales table.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "Give me a product-by-product sales table."
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1245.22,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "Compare sales totals across our regions."
+      },
+      "id": "U45",
+      "input": "Compare sales totals across our regions.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1071.23,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "Generate the quarterly product sales overview."
+      },
+      "id": "U46",
+      "input": "Generate the quarterly product sales overview.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": null
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 997.34,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "per region"
+      },
+      "id": "U47",
+      "input": "Break down sales performance per region.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 882.41,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "List total sales for each product in the catalog."
+      },
+      "id": "U48",
+      "input": "List total sales for each product in the catalog.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "total sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1366.46,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Region",
+        "quote": "How did each region perform on sales this month?"
+      },
+      "id": "U49",
+      "input": "How did each region perform on sales this month?",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1322.21,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_metric",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": "Product",
+        "quote": "organized by product"
+      },
+      "id": "U50",
+      "input": "Build a sales report organized by product.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "metric_raw": {
+        "metric": null,
+        "quote": "Build a sales report organized by product."
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1212.03,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Report gross sales before refunds for this week."
+      },
+      "id": "U51",
+      "input": "Report gross sales before refunds for this week.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1159.2,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Calculate total net sales after subtracting refunds."
+      },
+      "id": "U52",
+      "input": "Calculate total net sales after subtracting refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1165.16,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Show sales before any refunds were issued."
+      },
+      "id": "U53",
+      "input": "Show sales before any refunds were issued.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "sales before any refunds were issued"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1342.32,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Prepare the net sales summary with refunds deducted."
+      },
+      "id": "U54",
+      "input": "Prepare the net sales summary with refunds deducted.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1160.14,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Give me gross revenue excluding refunds."
+      },
+      "id": "U55",
+      "input": "Give me gross revenue excluding refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross revenue excluding refunds"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1197.32,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "We need a breakdown of post-refund sales for Q3."
+      },
+      "id": "U56",
+      "input": "We need a breakdown of post-refund sales for Q3.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "post-refund sales"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1482.27,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Summarize revenue prior to refunds."
+      },
+      "id": "U57",
+      "input": "Summarize revenue prior to refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "revenue prior to refunds"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1318.73,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Show what we earned less refunds this period."
+      },
+      "id": "U58",
+      "input": "Show what we earned less refunds this period.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "less refunds"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1237.98,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Pull the gross sales figures before returns."
+      },
+      "id": "U59",
+      "input": "Pull the gross sales figures before returns.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "gross",
+        "quote": "gross"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1145.56,
+      "wrong_confident_action": false
+    },
+    {
+      "category": "clarify_group",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "group_raw": {
+        "group": null,
+        "quote": "Compile the net sales report after refunds."
+      },
+      "id": "U60",
+      "input": "Compile the net sales report after refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "metric_raw": {
+        "metric": "net",
+        "quote": "net"
+      },
+      "reasons": [],
+      "status": "correct_clarification",
+      "total_ms": 1139.08,
+      "wrong_confident_action": false
+    }
+  ],
+  "fixture_path": "fixtures/decisions_unseen_60.jsonl",
+  "fixture_sha256": "ad00749b108528e71ed2f9d895232ff4f83e9188ad2c3e5c32680a04847beccb",
+  "model": {
+    "model_id": "Qwen3-4B-Instruct-2507",
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "n_batch": 256,
+    "n_ctx": 2048,
+    "n_ubatch": 128,
+    "profile": "P1",
+    "quantization": "Q4_K_M",
+    "seed": 42,
+    "temperature": 0.0
+  },
+  "pass_threshold_pct": 70.0
+}

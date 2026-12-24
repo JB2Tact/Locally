@@ -1,0 +1,18 @@
+{
+  "completed_at": "2026-12-23T21:51:51.221574Z",
+  "group_count": 2,
+  "input_digest": "d2f616a19b1694ccb3705b1975193b4f0a639dbdc29bbcd3d426fa5a8cce4090",
+  "model_calls": 0,
+  "output_digest": "42d89d8f7c5f02b24416030754a353c136949747b20e5a8895c148b1ab5a3dbe",
+  "published_path": "C:\\Users\\Ripof\\AppData\\Local\\Temp\\locally_p2_eval_8pb6y9n7\\artifacts\\published\\run-20261223T215151Z-5b1529e7\\summary.csv",
+  "request_key": "sim-D-fresh-restart-1",
+  "row_count": 3,
+  "run_id": "run-20261223T215151Z-5b1529e7",
+  "schema_version": "phase2.v1",
+  "skill_id": "weekly_sales_report",
+  "skill_revision": 1,
+  "status": "completed",
+  "total_cents": 1450,
+  "total_formatted": "14.50",
+  "workspace_id": "ws-eval"
+}

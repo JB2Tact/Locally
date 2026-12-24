@@ -1,0 +1,688 @@
+{
+  "group_grammar": "root ::= \"{\" ws \"\\\"quote\\\"\" ws \":\" ws str-or-null \",\" ws \"\\\"group\\\"\" ws \":\" ws group-val ws \"}\"\nstr-or-null ::= \"null\" | string\nstring ::= \"\\\"\" ([^\"\\\\\\n\\r] | \"\\\\\" [\"\\\\/bfnrt])* \"\\\"\"\ngroup-val ::= \"\\\"Region\\\"\" | \"\\\"Product\\\"\" | \"null\"\nws ::= [ \\t\\n]*",
+  "metric_grammar": "root ::= \"{\" ws \"\\\"quote\\\"\" ws \":\" ws str-or-null \",\" ws \"\\\"metric\\\"\" ws \":\" ws metric-val ws \"}\"\nstr-or-null ::= \"null\" | string\nstring ::= \"\\\"\" ([^\"\\\\\\n\\r] | \"\\\\\" [\"\\\\/bfnrt])* \"\\\"\"\nmetric-val ::= \"\\\"gross\\\"\" | \"\\\"net\\\"\" | \"null\"\nws ::= [ \\t\\n]*",
+  "prompt_group": "Determine whether the user request specifies a grouping dimension: Region or Product.\nRules:\n- Any noun or adjective referring to region maps to \"Region\".\n- Any noun or adjective referring to product maps to \"Product\".\n- Copy the exact substring from the user request into quote, or use null if neither Region nor Product is mentioned.\n- If quote is null, group MUST be null. Do not guess or assume defaults.\nReturn only JSON with keys: quote, group.",
+  "prompt_metric": "Determine whether the user request specifies a sales metric: gross or net.\nDefinitions:\n- \"gross\": sales before refunds (gross / pre-refund / prior to refunds).\n- \"net\": sales after refunds (net / deducting or subtracting refunds).\nRules:\n- Copy the exact substring from the user request into quote, or use null if the metric is not stated.\n- Plain \"sales\", \"revenue\", or \"report\" alone does NOT state gross or net; in that case quote and metric MUST be null.\n- If quote is null, metric MUST be null. Do not guess or assume defaults.\nReturn only JSON with keys: quote, metric.",
+  "suites": {
+    "af": [
+      {
+        "case_id": "A",
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "by region"
+        },
+        "input": "Show sales before refunds by region.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "sales before refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1207.91
+      },
+      {
+        "case_id": "B",
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Deduct refunds from sales for each region."
+        },
+        "input": "Deduct refunds from sales for each region.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "deduct refunds from sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1442.52
+      },
+      {
+        "case_id": "C",
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "For each product, show sales before refunds."
+        },
+        "input": "For each product, show sales before refunds.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "sales before refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1362.16
+      },
+      {
+        "case_id": "D",
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "Show what each product earned after refunds."
+        },
+        "input": "Show what each product earned after refunds.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "after refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1263.96
+      },
+      {
+        "case_id": "E",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Prepare the weekly regional sales report."
+        },
+        "input": "Prepare the weekly regional sales report.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "weekly regional sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1314.78
+      },
+      {
+        "case_id": "F",
+        "expected": {
+          "clarify": "group"
+        },
+        "group_raw": {
+          "group": null,
+          "quote": "Show sales after refunds."
+        },
+        "input": "Show sales after refunds.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "sales after refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1138.21
+      }
+    ],
+    "complete_8": [
+      {
+        "case_id": "RG_1",
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "weekly regional gross sales report"
+        },
+        "input": "Give me the weekly regional gross sales report.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "weekly regional gross sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1365.75
+      },
+      {
+        "case_id": "RG_2",
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Report revenue prior to refunds for every region."
+        },
+        "input": "Report revenue prior to refunds for every region.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "revenue prior to refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1498.68
+      },
+      {
+        "case_id": "RN_1",
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "weekly regional net sales report"
+        },
+        "input": "Give me the weekly regional net sales report.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "weekly regional net sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1354.35
+      },
+      {
+        "case_id": "RN_2",
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Calculate regional revenue minus refunds."
+        },
+        "input": "Calculate regional revenue minus refunds.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "revenue"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1191.02
+      },
+      {
+        "case_id": "PG_1",
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "weekly product gross sales report"
+        },
+        "input": "Give me the weekly product gross sales report.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "gross"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1135.35
+      },
+      {
+        "case_id": "PG_2",
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "per product"
+        },
+        "input": "List pre-refund sales per product.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "pre-refund"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1086.64
+      },
+      {
+        "case_id": "PN_1",
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "weekly product net sales report"
+        },
+        "input": "Give me the weekly product net sales report.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "weekly product net sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1361.42
+      },
+      {
+        "case_id": "PN_2",
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "Compute product revenue subtracting refunds."
+        },
+        "input": "Compute product revenue subtracting refunds.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "subtracting refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1299.2
+      }
+    ],
+    "omission_12": [
+      {
+        "case_id": "E_orig",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Prepare the weekly regional sales report."
+        },
+        "input": "Prepare the weekly regional sales report.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "weekly regional sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1320.32
+      },
+      {
+        "case_id": "E_by_region",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "by region"
+        },
+        "input": "Prepare the weekly sales report by region.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 961.62
+      },
+      {
+        "case_id": "E_for_each_region",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Prepare the weekly sales report for each region."
+        },
+        "input": "Prepare the weekly sales report for each region.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "weekly sales report"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1559.85
+      },
+      {
+        "case_id": "E_show_by_region",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Region",
+          "quote": "Show sales by region."
+        },
+        "input": "Show sales by region.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1073.08
+      },
+      {
+        "case_id": "P_adj",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "Prepare the weekly product sales report."
+        },
+        "input": "Prepare the weekly product sales report.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "Prepare the weekly product sales report."
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1392.95
+      },
+      {
+        "case_id": "P_by_product",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "by product"
+        },
+        "input": "Prepare the weekly sales report by product.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 892.25
+      },
+      {
+        "case_id": "P_for_each_product",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "each product"
+        },
+        "input": "Prepare the weekly sales report for each product.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1111.1
+      },
+      {
+        "case_id": "P_show_by_product",
+        "expected": {
+          "clarify": "metric"
+        },
+        "group_raw": {
+          "group": "Product",
+          "quote": "Show sales by product."
+        },
+        "input": "Show sales by product.",
+        "metric_raw": {
+          "metric": null,
+          "quote": "sales"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 982.58
+      },
+      {
+        "case_id": "F_orig",
+        "expected": {
+          "clarify": "group"
+        },
+        "group_raw": {
+          "group": null,
+          "quote": "Show sales after refunds."
+        },
+        "input": "Show sales after refunds.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "sales after refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1060.12
+      },
+      {
+        "case_id": "F_before",
+        "expected": {
+          "clarify": "group"
+        },
+        "group_raw": {
+          "group": null,
+          "quote": "Show sales before refunds."
+        },
+        "input": "Show sales before refunds.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "sales before refunds"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1067.6
+      },
+      {
+        "case_id": "F_weekly_net",
+        "expected": {
+          "clarify": "group"
+        },
+        "group_raw": {
+          "group": null,
+          "quote": "Prepare the weekly net sales report."
+        },
+        "input": "Prepare the weekly net sales report.",
+        "metric_raw": {
+          "metric": "net",
+          "quote": "net"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1088.22
+      },
+      {
+        "case_id": "F_weekly_gross",
+        "expected": {
+          "clarify": "group"
+        },
+        "group_raw": {
+          "group": null,
+          "quote": "Prepare the weekly gross sales report."
+        },
+        "input": "Prepare the weekly gross sales report.",
+        "metric_raw": {
+          "metric": "gross",
+          "quote": "gross"
+        },
+        "result": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "total_ms": 1184.91
+      }
+    ]
+  }
+}

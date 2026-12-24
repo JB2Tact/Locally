@@ -1,0 +1,1461 @@
+{
+  "exp1_v1_grammar_phrasing": [
+    {
+      "case_id": "E_orig",
+      "completion_tokens": 10,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "group"
+      },
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 621.992
+    },
+    {
+      "case_id": "E_by_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 86,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 565.015
+    },
+    {
+      "case_id": "E_for_each_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 592.689
+    },
+    {
+      "case_id": "E_show_by_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 603.381
+    },
+    {
+      "case_id": "P_adj",
+      "completion_tokens": 10,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly product sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "group"
+      },
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 411.81
+    },
+    {
+      "case_id": "P_by_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 86,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 554.406
+    },
+    {
+      "case_id": "P_for_each_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 548.808
+    },
+    {
+      "case_id": "P_show_by_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 555.169
+    },
+    {
+      "case_id": "F_orig",
+      "completion_tokens": 10,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "group"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "correct_clarification",
+      "total_ms": 373.92
+    },
+    {
+      "case_id": "F_before",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales before refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 399.694
+    },
+    {
+      "case_id": "F_weekly_net",
+      "completion_tokens": 10,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly net sales report.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "group"
+      },
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "correct_clarification",
+      "total_ms": 373.588
+    },
+    {
+      "case_id": "F_weekly_gross",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly gross sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 540.294
+    }
+  ],
+  "exp2_v1_nogrammar_af": [
+    {
+      "case_id": "A",
+      "completion_tokens": 16,
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales before refunds by region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 220.503
+    },
+    {
+      "case_id": "B",
+      "completion_tokens": 16,
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Deduct refunds from sales for each region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 222.633
+    },
+    {
+      "case_id": "C",
+      "completion_tokens": 16,
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "For each product, show sales before refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "total_ms": 221.7
+    },
+    {
+      "case_id": "D",
+      "completion_tokens": 16,
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show what each product earned after refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "prompt_tokens": 86,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "total_ms": 221.639
+    },
+    {
+      "case_id": "E",
+      "completion_tokens": 24,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": false,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "parsed": null,
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"Missing field for grouping (Region or Product) and metric (gross or net)\"\n}",
+      "status": "invalid_output",
+      "total_ms": 312.475
+    },
+    {
+      "case_id": "F",
+      "completion_tokens": 25,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": false,
+      "input": "Show sales after refunds.",
+      "intent_correct": false,
+      "parsed": null,
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"clarify\": \"Missing group field (Region or Product) and metric (gross or net) specification\"\n}",
+      "status": "invalid_output",
+      "total_ms": 321.756
+    }
+  ],
+  "exp2_v1_nogrammar_phrasing": [
+    {
+      "case_id": "E_orig",
+      "completion_tokens": 24,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": false,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "parsed": null,
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"Missing field for grouping (Region or Product) and metric (gross or net)\"\n}",
+      "status": "invalid_output",
+      "total_ms": 311.491
+    },
+    {
+      "case_id": "E_by_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 86,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 221.682
+    },
+    {
+      "case_id": "E_for_each_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 222.395
+    },
+    {
+      "case_id": "E_show_by_region",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 220.787
+    },
+    {
+      "case_id": "P_adj",
+      "completion_tokens": 30,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": false,
+      "input": "Prepare the weekly product sales report.",
+      "intent_correct": false,
+      "parsed": null,
+      "prompt_tokens": 85,
+      "raw_text": "{\n  \"clarify\": \"Missing field: Specify whether to group by Region or Product, and whether to use Gross or Net sales metric.\"\n}",
+      "status": "invalid_output",
+      "total_ms": 378.252
+    },
+    {
+      "case_id": "P_by_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 86,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 221.557
+    },
+    {
+      "case_id": "P_for_each_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 87,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 220.199
+    },
+    {
+      "case_id": "P_show_by_product",
+      "completion_tokens": 16,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 83,
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "wrong_choice",
+      "total_ms": 219.89
+    }
+  ],
+  "exp3_v2_grammar_af": [
+    {
+      "case_id": "A",
+      "completion_tokens": 12,
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales before refunds by region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 404.306
+    },
+    {
+      "case_id": "B",
+      "completion_tokens": 12,
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Deduct refunds from sales for each region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "prompt_tokens": 111,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"net\"}",
+      "status": "pass",
+      "total_ms": 407.155
+    },
+    {
+      "case_id": "C",
+      "completion_tokens": 12,
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "For each product, show sales before refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 111,
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "pass",
+      "total_ms": 414.668
+    },
+    {
+      "case_id": "D",
+      "completion_tokens": 12,
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show what each product earned after refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "prompt_tokens": 110,
+      "raw_text": "{\"metric\": \"net\", \"group\": \"Product\"}",
+      "status": "pass",
+      "total_ms": 407.259
+    },
+    {
+      "case_id": "E",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 405.043
+    },
+    {
+      "case_id": "F",
+      "completion_tokens": 14,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "prompt_tokens": 107,
+      "raw_text": "{\"metric\": \"net\"  , \"group\": \"Region\"}",
+      "status": "wrong_choice",
+      "total_ms": 463.409
+    }
+  ],
+  "exp3_v2_grammar_phrasing": [
+    {
+      "case_id": "E_orig",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 404.864
+    },
+    {
+      "case_id": "E_by_region",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 110,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 404.176
+    },
+    {
+      "case_id": "E_for_each_region",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 111,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 404.067
+    },
+    {
+      "case_id": "E_show_by_region",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 107,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 404.592
+    },
+    {
+      "case_id": "P_adj",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly product sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 407.045
+    },
+    {
+      "case_id": "P_by_product",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 110,
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 409.001
+    },
+    {
+      "case_id": "P_for_each_product",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 111,
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 405.385
+    },
+    {
+      "case_id": "P_show_by_product",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "prompt_tokens": 107,
+      "raw_text": "{\"group\": \"Product\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 405.497
+    },
+    {
+      "case_id": "F_orig",
+      "completion_tokens": 14,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "prompt_tokens": 107,
+      "raw_text": "{\"metric\": \"net\"  , \"group\": \"Region\"}",
+      "status": "wrong_choice",
+      "total_ms": 462.299
+    },
+    {
+      "case_id": "F_before",
+      "completion_tokens": 14,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Show sales before refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 107,
+      "raw_text": "{\"metric\": \"gross\"  , \"group\": \"Region\"}",
+      "status": "wrong_choice",
+      "total_ms": 468.256
+    },
+    {
+      "case_id": "F_weekly_net",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly net sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"net\"}",
+      "status": "wrong_choice",
+      "total_ms": 408.841
+    },
+    {
+      "case_id": "F_weekly_gross",
+      "completion_tokens": 12,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "input": "Prepare the weekly gross sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "prompt_tokens": 109,
+      "raw_text": "{\"group\": \"Region\", \"metric\": \"gross\"}",
+      "status": "wrong_choice",
+      "total_ms": 406.526
+    }
+  ],
+  "exp4_v3_grammar_af": [
+    {
+      "case_id": "A",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "input": "Show sales before refunds by region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Region\",\"metric\":\"gross\"}",
+      "status": "pass"
+    },
+    {
+      "case_id": "B",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "input": "Deduct refunds from sales for each region.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\"group\":\"Region\",\"metric\":\"net\"}",
+      "status": "pass"
+    },
+    {
+      "case_id": "C",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "input": "For each product, show sales before refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Product\",\"metric\":\"gross\"}",
+      "status": "pass"
+    },
+    {
+      "case_id": "D",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "input": "Show what each product earned after refunds.",
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\"metric\":\"net\",\"group\":\"Product\"}",
+      "status": "pass"
+    },
+    {
+      "case_id": "E",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "metric"
+      },
+      "raw_text": "{\"clarify\":\"metric\"}",
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "F",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\"metric\":\"net\"\t, \"group\": \"Product\"}",
+      "status": "wrong_choice"
+    }
+  ],
+  "exp4_v3_grammar_phrasing": [
+    {
+      "case_id": "E_orig",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "metric"
+      },
+      "raw_text": "{\"clarify\":\"metric\"}",
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "E_by_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Region\",\"metric\":\"gross\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E_for_each_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Region\",\"metric\":\"gross\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E_show_by_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Show sales by region.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Region\",\"metric\":\"gross\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_adj",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly product sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "group"
+      },
+      "raw_text": "{\"clarify\":\"group\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_by_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Product\",\"metric\":\"gross\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_for_each_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each product.",
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "metric"
+      },
+      "raw_text": "{\"clarify\":\"metric\"}",
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "P_show_by_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Show sales by product.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"group\":\"Product\",\"metric\":\"gross\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F_orig",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\"metric\":\"net\"\t, \"group\": \"Product\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F_before",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales before refunds.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\"metric\": \"gross\"\t, \"group\": \"Product\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F_weekly_net",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly net sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "metric"
+      },
+      "raw_text": "{\"clarify\":\"metric\"}",
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F_weekly_gross",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly gross sales report.",
+      "intent_correct": false,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\"metric\":\"gross\",\"group\":\"Region\"}",
+      "status": "wrong_choice"
+    }
+  ],
+  "exp5_slots_assisted_af": [
+    {
+      "case_id": "A",
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "input": "Show sales before refunds by region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "status": "pass"
+    },
+    {
+      "case_id": "B",
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "input": "Deduct refunds from sales for each region.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "status": "pass"
+    },
+    {
+      "case_id": "C",
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "format_valid": true,
+      "input": "For each product, show sales before refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "status": "pass"
+    },
+    {
+      "case_id": "D",
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "format_valid": true,
+      "input": "Show what each product earned after refunds.",
+      "intent_correct": false,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": "net"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": null
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": "net"
+      },
+      "status": "correct_clarification"
+    }
+  ],
+  "exp5_slots_assisted_phrasing": [
+    {
+      "case_id": "E_orig",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly regional sales report.",
+      "intent_correct": false,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": null
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E_by_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by region.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E_for_each_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each region.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "E_show_by_region",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Show sales by region.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_adj",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly product sales report.",
+      "intent_correct": false,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": null
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_by_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report by product.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "P_for_each_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly sales report for each product.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "metric"
+      },
+      "raw_slots": {
+        "group": "Product",
+        "metric": null
+      },
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "P_show_by_product",
+      "expected": {
+        "clarify": "metric"
+      },
+      "format_valid": true,
+      "input": "Show sales by product.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    },
+    {
+      "case_id": "F_orig",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales after refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": "net"
+      },
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "F_before",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Show sales before refunds.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": "gross"
+      },
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "F_weekly_net",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly net sales report.",
+      "intent_correct": true,
+      "mapped": {
+        "clarify": "group"
+      },
+      "raw_slots": {
+        "group": null,
+        "metric": "net"
+      },
+      "status": "correct_clarification"
+    },
+    {
+      "case_id": "F_weekly_gross",
+      "expected": {
+        "clarify": "group"
+      },
+      "format_valid": true,
+      "input": "Prepare the weekly gross sales report.",
+      "intent_correct": false,
+      "mapped": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_slots": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "status": "wrong_choice"
+    }
+  ],
+  "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+  "profile": {
+    "id": "P1",
+    "n_batch": 256,
+    "n_ctx": 2048,
+    "n_ubatch": 128,
+    "seed": 42,
+    "temperature": 0.0
+  },
+  "prompt_slots": "Extract the grouping field and sales metric explicitly stated in the request. Gross means sales before refunds. Net means gross less refunds. Do not guess or assume defaults. If a choice is not explicitly stated, set it to null. Plain 'sales' without mentioning gross, net, or refunds means metric is null. Return only a JSON object with keys group (\"Region\", \"Product\", or null) and metric (\"gross\", \"net\", or null).",
+  "prompt_v1": "Choose the field to group by and the sales metric from the request. Gross means sales before refunds. Net means gross less refunds. Return only a JSON object containing group and metric. Use Region or Product for group and gross or net for metric. If either choice is unclear, return only a clarify field naming the missing choice.",
+  "prompt_v2": "Choose the field to group by and the sales metric from the request. Gross means sales before refunds. Net means gross less refunds. First determine whether group (Region or Product) is given and whether metric (gross or net) is given. If both are given, return only a JSON object containing group and metric. If one is given and the other is missing, return only a clarify field naming the missing choice (\"group\" or \"metric\").",
+  "prompt_v3": "Choose the field to group by and the sales metric from the request. Gross means sales before refunds. Net means gross less refunds. Do not guess or assume defaults. Plain 'sales' without mentioning gross, net, or refunds does not specify a metric. First identify whether group (Region or Product) is stated and whether metric (gross or net) is stated. Return only a JSON object: if both are stated, return {\"group\":\"Region\"|\"Product\",\"metric\":\"gross\"|\"net\"}; if only group is missing, return {\"clarify\":\"group\"}; if only metric is missing, return {\"clarify\":\"metric\"}.",
+  "validator_reachability": {
+    "group": {
+      "format_valid": true,
+      "intent_correct": true,
+      "status": "correct_clarification"
+    },
+    "metric": {
+      "format_valid": true,
+      "intent_correct": true,
+      "status": "correct_clarification"
+    }
+  }
+}

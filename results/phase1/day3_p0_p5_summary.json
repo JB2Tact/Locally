@@ -1,0 +1,960 @@
+{
+  "backend_mode": "live",
+  "command": "bench",
+  "last_safe_profile": "P5",
+  "occupancy": [],
+  "profiles": [
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 4460.177,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4017094656,
+        "baseline_swap_used_bytes": 3081498624,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3462397952,
+        "high_water_rss_bytes": 3215503360,
+        "peak_dedicated_vram_bytes": 7479492608,
+        "peak_process_rss_bytes": 3224821760,
+        "peak_swap_used_bytes": 3081498624,
+        "sample_count": 296,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4279238656,
+            "rss_bytes": 618942464,
+            "swap_used_bytes": 3033055232
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3185090560,
+            "swap_used_bytes": 3078537216
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2896855040,
+            "swap_used_bytes": 3078537216
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3185303552,
+            "swap_used_bytes": 3078537216
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3187601408,
+            "swap_used_bytes": 3078537216
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3199250432,
+            "swap_used_bytes": 3077619712
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3194507264,
+            "swap_used_bytes": 3033456640
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": 7479492608,
+            "rss_bytes": 3191480320,
+            "swap_used_bytes": 3033198592
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3189174272,
+            "swap_used_bytes": 3033067520
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": 7289700352,
+            "rss_bytes": 2872082432,
+            "swap_used_bytes": 3078537216
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4017094656,
+            "rss_bytes": 27078656,
+            "swap_used_bytes": 3081498624
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3189346304,
+            "swap_used_bytes": 3078537216
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3218219008,
+            "swap_used_bytes": 3078537216
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3220025344,
+            "swap_used_bytes": 3078537216
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3191795712,
+            "swap_used_bytes": 3077619712
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3214782464,
+            "swap_used_bytes": 3033456640
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P0",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "What does the proposed default cost?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T021914Z-8b56e102",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:19:14.509124+00:00"
+      },
+      "run_id": "sweep-P0-run-20261223T021914Z-8b56e102",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2982.066,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P0-run-20261223T021914Z-8b56e102.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 4847.496,
+      "warm_median_ms": 4459.847
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 4978.945,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4156555264,
+        "baseline_swap_used_bytes": 3033055232,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 2963275776,
+        "high_water_rss_bytes": 3215331328,
+        "peak_dedicated_vram_bytes": 7119831040,
+        "peak_process_rss_bytes": 3224805376,
+        "peak_swap_used_bytes": 3070971904,
+        "sample_count": 292,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4214226944,
+            "rss_bytes": 619474944,
+            "swap_used_bytes": 3070971904
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3217096704,
+            "swap_used_bytes": 2996330496
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2868199424,
+            "swap_used_bytes": 3030441984
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": 7051673600,
+            "rss_bytes": 3187195904,
+            "swap_used_bytes": 2996068352
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3221708800,
+            "swap_used_bytes": 2995937280
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3223322624,
+            "swap_used_bytes": 2992402432
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3184328704,
+            "swap_used_bytes": 3009318912
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3186647040,
+            "swap_used_bytes": 3070971904
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3186651136,
+            "swap_used_bytes": 3070971904
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2891436032,
+            "swap_used_bytes": 3030441984
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4156555264,
+            "rss_bytes": 27136000,
+            "swap_used_bytes": 3033055232
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3213996032,
+            "swap_used_bytes": 2996330496
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3187089408,
+            "swap_used_bytes": 2996068352
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3221479424,
+            "swap_used_bytes": 2995019776
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3223314432,
+            "swap_used_bytes": 2992402432
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3216814080,
+            "swap_used_bytes": 3009294336
+          }
+        },
+        "swap_growth_bytes": 37916672,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P1",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "How much capacity can we remove?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T021955Z-7d980077",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:19:55.747866+00:00"
+      },
+      "run_id": "sweep-P1-run-20261223T021955Z-7d980077",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 2048,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 301989888,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 3056.378,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 2048,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P1-run-20261223T021955Z-7d980077.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 4623.345,
+      "warm_median_ms": 4452.594
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 3921.286,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4091543552,
+        "baseline_swap_used_bytes": 3063107584,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 4002414592,
+        "high_water_rss_bytes": 3220697088,
+        "peak_dedicated_vram_bytes": 8093958144,
+        "peak_process_rss_bytes": 3231641600,
+        "peak_swap_used_bytes": 3063107584,
+        "sample_count": 279,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4222615552,
+            "rss_bytes": 620384256,
+            "swap_used_bytes": 3036553216
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3186229248,
+            "swap_used_bytes": 3058876416
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2903719936,
+            "swap_used_bytes": 3058876416
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3192627200,
+            "swap_used_bytes": 3058610176
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3210792960,
+            "swap_used_bytes": 3035508736
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3194855424,
+            "swap_used_bytes": 3046469632
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3197534208,
+            "swap_used_bytes": 3045744639
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3192283136,
+            "swap_used_bytes": 3040251904
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3197214720,
+            "swap_used_bytes": 3040251904
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2903810048,
+            "swap_used_bytes": 3058876416
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4091543552,
+            "rss_bytes": 27074560,
+            "swap_used_bytes": 3063107584
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": 8092909568,
+            "rss_bytes": 3188379648,
+            "swap_used_bytes": 3058876416
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3192684544,
+            "swap_used_bytes": 3036209152
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3224797184,
+            "swap_used_bytes": 3035508736
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3196952576,
+            "swap_used_bytes": 3046469632
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3197534208,
+            "swap_used_bytes": 3045744639
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P2",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "What does doubling context cost?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022036Z-5858706b",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:20:36.481392+00:00"
+      },
+      "run_id": "sweep-P2-run-20261223T022036Z-5858706b",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 8192,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 1207959552,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2677.581,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 8192,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P2-run-20261223T022036Z-5858706b.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 4398.313,
+      "warm_median_ms": 4315.045
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 3177.249,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4099932160,
+        "baseline_swap_used_bytes": 3036540928,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3427794944,
+        "high_water_rss_bytes": 3222323200,
+        "peak_dedicated_vram_bytes": 7527727104,
+        "peak_process_rss_bytes": 3230846976,
+        "peak_swap_used_bytes": 3036540928,
+        "sample_count": 272,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4327473152,
+            "rss_bytes": 626380800,
+            "swap_used_bytes": 3017826304
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3201990656,
+            "swap_used_bytes": 3020349440
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2879594496,
+            "swap_used_bytes": 3034869760
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3200528384,
+            "swap_used_bytes": 3020349440
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3226341376,
+            "swap_used_bytes": 3019821056
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3196657664,
+            "swap_used_bytes": 3003125760
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3202285568,
+            "swap_used_bytes": 3018162176
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3205074944,
+            "swap_used_bytes": 3017826304
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3209207808,
+            "swap_used_bytes": 3017826304
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2894082048,
+            "swap_used_bytes": 3034869760
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4099932160,
+            "rss_bytes": 27082752,
+            "swap_used_bytes": 3036540928
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": 7427063808,
+            "rss_bytes": 3207589888,
+            "swap_used_bytes": 3020349440
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3200512000,
+            "swap_used_bytes": 3020349440
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3226742784,
+            "swap_used_bytes": 3019821056
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3198750720,
+            "swap_used_bytes": 3003125760
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3219107840,
+            "swap_used_bytes": 3018162176
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P3",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "Does a smaller logical batch help?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022113Z-e5f1bee2",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:21:13.418932+00:00"
+      },
+      "run_id": "sweep-P3-run-20261223T022113Z-e5f1bee2",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 128,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2366.349,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 128,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P3-run-20261223T022113Z-e5f1bee2.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 4590.804,
+      "warm_median_ms": 4398.48
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 2993.789,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4201644032,
+        "baseline_swap_used_bytes": 3017826304,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3411017728,
+        "high_water_rss_bytes": 3223433216,
+        "peak_dedicated_vram_bytes": 7612661760,
+        "peak_process_rss_bytes": 3230621696,
+        "peak_swap_used_bytes": 3048173568,
+        "sample_count": 275,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4245684224,
+            "rss_bytes": 626630656,
+            "swap_used_bytes": 3047677952
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3200839680,
+            "swap_used_bytes": 2985594880
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2903625728,
+            "swap_used_bytes": 2985594880
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3227684864,
+            "swap_used_bytes": 3020197888
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3229700096,
+            "swap_used_bytes": 3020197888
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3214544896,
+            "swap_used_bytes": 3020197888
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3225436160,
+            "swap_used_bytes": 3018608640
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": 7445938176,
+            "rss_bytes": 3226943488,
+            "swap_used_bytes": 3047677952
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3200745472,
+            "swap_used_bytes": 3047677952
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2901794816,
+            "swap_used_bytes": 2985594880
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4201644032,
+            "rss_bytes": 27070464,
+            "swap_used_bytes": 3017826304
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3194703872,
+            "swap_used_bytes": 2985594880
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": 7551844352,
+            "rss_bytes": 3226251264,
+            "swap_used_bytes": 3020197888
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3195756544,
+            "swap_used_bytes": 3020197888
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": 7544504320,
+            "rss_bytes": 3217244160,
+            "swap_used_bytes": 3020197888
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": 7612661760,
+            "rss_bytes": 3225432064,
+            "swap_used_bytes": 3018608640
+          }
+        },
+        "swap_growth_bytes": 30347264,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P4",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "Does a larger logical batch improve prefill?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022149Z-f9e75b47",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:21:49.772024+00:00"
+      },
+      "run_id": "sweep-P4-run-20261223T022149Z-f9e75b47",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 512,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2627.367,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 512,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P4-run-20261223T022149Z-f9e75b47.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 5024.482,
+      "warm_median_ms": 4469.785
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 5573.255,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4118806528,
+        "baseline_swap_used_bytes": 3047677952,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3450863616,
+        "high_water_rss_bytes": 3220299776,
+        "peak_dedicated_vram_bytes": 7569670144,
+        "peak_process_rss_bytes": 3229888512,
+        "peak_swap_used_bytes": 3068551168,
+        "sample_count": 314,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4413456384,
+            "rss_bytes": 627601408,
+            "swap_used_bytes": 3068538880
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3198128128,
+            "swap_used_bytes": 3047014400
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2876362752,
+            "swap_used_bytes": 3047141376
+          },
+          "post_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3199315968,
+            "swap_used_bytes": 3046260736
+          },
+          "post_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3193671680,
+            "swap_used_bytes": 3041349632
+          },
+          "post_warm_3": {
+            "dedicated_vram_used_bytes": 7569670144,
+            "rss_bytes": 3201859584,
+            "swap_used_bytes": 3037155328
+          },
+          "post_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3224231936,
+            "swap_used_bytes": 3025543167
+          },
+          "post_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3193507840,
+            "swap_used_bytes": 3068538880
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3207663616,
+            "swap_used_bytes": 3068538880
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2873032704,
+            "swap_used_bytes": 3047141376
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4118806528,
+            "rss_bytes": 27066368,
+            "swap_used_bytes": 3047677952
+          },
+          "pre_warm_1": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3191451648,
+            "swap_used_bytes": 3047014400
+          },
+          "pre_warm_2": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3195973632,
+            "swap_used_bytes": 3046260736
+          },
+          "pre_warm_3": {
+            "dedicated_vram_used_bytes": 7476346880,
+            "rss_bytes": 3193675776,
+            "swap_used_bytes": 3041349632
+          },
+          "pre_warm_4": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3196461056,
+            "swap_used_bytes": 3037155328
+          },
+          "pre_warm_5": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3215622144,
+            "swap_used_bytes": 3025543167
+          }
+        },
+        "swap_growth_bytes": 20873216,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P5",
+      "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "question": "Does reducing physical work per step lower peak memory?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022227Z-80fff47d",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:22:27.109262+00:00"
+      },
+      "run_id": "sweep-P5-run-20261223T022227Z-80fff47d",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 64,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 3015.329,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 64,
+        "warnings": []
+      },
+      "series": "sweep",
+      "trace_path": "results/phase1/traces/bench-sweep-P5-run-20261223T022227Z-80fff47d.jsonl",
+      "warm_count": 5,
+      "warm_max_ms": 5241.699,
+      "warm_median_ms": 5062.03
+    }
+  ],
+  "runs_jsonl": "results/phase1/runs.jsonl",
+  "stopped_early_at": null,
+  "total_trials_recorded": 36,
+  "warm_leak_check": null
+}

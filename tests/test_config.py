@@ -1,0 +1,270 @@
+"""F1 tests: configuration parsing, path confinement, manifest verification, and lockfile checks."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from locally.config import (
+    ModelArchitecture,
+    inspect_lockfile,
+    load_bench_matrix,
+    load_config,
+    verify_model_asset,
+)
+from locally.errors import AcceleratorError, AssetError, ConfigError
+
+
+def _write_temp_project(
+    root: Path,
+    *,
+    model_bytes: bytes | None = b"FAKE_GGUF_BYTES_FOR_UNIT_TESTS",
+    manifest_override: dict | None = None,
+    toml_overrides: dict[str, object] | None = None,
+) -> Path:
+    models_dir = root / "models"
+    configs_dir = root / "configs"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    configs_dir.mkdir(parents=True, exist_ok=True)
+
+    model_file = models_dir / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+    if model_bytes is not None:
+        model_file.write_bytes(model_bytes)
+        digest = hashlib.sha256(model_bytes).hexdigest()
+        size = len(model_bytes)
+    else:
+        digest = "0" * 64
+        size = 1024
+
+    manifest_data = manifest_override or {
+        "schema_version": 1,
+        "approved_models": [
+            {
+                "model_id": "Qwen3-4B-Instruct-2507",
+                "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+                "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+                "gguf_source": "local-unit-test",
+                "revision": "test-rev",
+                "license": "apache-2.0",
+                "quantization": "Q4_K_M",
+                "file_size": size,
+                "sha256": digest,
+                "chat_template": "qwen3-chatml",
+                "architecture": {
+                    "family": "qwen3",
+                    "n_layers": 36,
+                    "n_kv_heads": 8,
+                    "head_dim": 128,
+                    "kv_cache_dtype_bytes": 2,
+                },
+            }
+        ],
+    }
+    (models_dir / "manifest.json").write_text(
+        json.dumps(manifest_data), encoding="utf-8"
+    )
+
+    vals: dict[str, object] = {
+        "model_root": "models",
+        "path": "models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "manifest": "models/manifest.json",
+        "accelerator": "cuda",
+        "n_gpu_layers": -1,
+        "backend": "embedded",
+        "n_ctx": 4096,
+        "n_batch": 256,
+        "n_ubatch": 128,
+        "max_new_tokens": 96,
+        "temperature": 0.0,
+        "seed": 42,
+        "logits_all": False,
+    }
+    if toml_overrides:
+        vals.update(toml_overrides)
+
+    toml_text = (
+        "[model]\n"
+        f'model_root = "{vals["model_root"]}"\n'
+        f'path = "{vals["path"]}"\n'
+        f'manifest = "{vals["manifest"]}"\n'
+        f'accelerator = "{vals["accelerator"]}"\n'
+        f'n_gpu_layers = {vals["n_gpu_layers"]}\n'
+        f'backend = "{vals["backend"]}"\n\n'
+        "[inference]\n"
+        f'n_ctx = {vals["n_ctx"]}\n'
+        f'n_batch = {vals["n_batch"]}\n'
+        f'n_ubatch = {vals["n_ubatch"]}\n'
+        f'max_new_tokens = {vals["max_new_tokens"]}\n'
+        f'temperature = {vals["temperature"]}\n'
+        f'seed = {vals["seed"]}\n'
+        f'logits_all = {str(vals["logits_all"]).lower()}\n'
+    )
+    cfg_path = configs_dir / "local.toml"
+    cfg_path.write_text(toml_text, encoding="utf-8")
+    return cfg_path
+
+
+class TestConfigAndAssets(unittest.TestCase):
+    def test_valid_config_and_manifest_verification(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = _write_temp_project(root)
+            cfg = load_config(cfg_path, project_root=root, platform_name="win32")
+            verified = verify_model_asset(cfg)
+            self.assertEqual(verified.entry.model_id, "Qwen3-4B-Instruct-2507")
+            self.assertEqual(verified.entry.quantization, "Q4_K_M")
+            self.assertIsNotNone(verified.entry.architecture)
+            assert verified.entry.architecture is not None
+            # Spec Section 8 math check: 2 * 36 * 8 * 128 * 2 = 147,456 bytes/token -> 576 MiB @ 4096
+            self.assertEqual(verified.entry.architecture.kv_bytes_per_token, 147_456)
+            self.assertEqual(
+                verified.entry.architecture.kv_bytes_for_context(4096),
+                576 * 1024 * 1024,
+            )
+
+    def test_missing_model_file_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = _write_temp_project(root, model_bytes=None)
+            cfg = load_config(cfg_path, project_root=root, platform_name="win32")
+            with self.assertRaises(AssetError) as ctx:
+                verify_model_asset(cfg)
+            self.assertIn("missing", ctx.exception.message.lower())
+            self.assertEqual(ctx.exception.exit_code, 3)
+
+    def test_sha256_mismatch_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = _write_temp_project(root, model_bytes=b"original")
+            # Tamper with file of identical length so size matches but digest mismatches.
+            (root / "models" / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf").write_bytes(b"tampered")
+            cfg = load_config(cfg_path, project_root=root, platform_name="win32")
+            with self.assertRaises(AssetError) as ctx:
+                verify_model_asset(cfg)
+            self.assertIn("mismatch", ctx.exception.message.lower())
+
+    def test_unprovisioned_placeholder_digest_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad_manifest = {
+                "schema_version": 1,
+                "approved_models": [
+                    {
+                        "model_id": "Qwen3-4B-Instruct-2507",
+                        "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+                        "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+                        "revision": "rev",
+                        "license": "apache-2.0",
+                        "quantization": "Q4_K_M",
+                        "file_size": 100,
+                        "sha256": "UNPROVISIONED_REPLACE_WITH_TRUSTED_SHA256",
+                        "chat_template": "qwen3-chatml",
+                    }
+                ],
+            }
+            cfg_path = _write_temp_project(root, manifest_override=bad_manifest)
+            cfg = load_config(cfg_path, project_root=root, platform_name="win32")
+            with self.assertRaises(AssetError):
+                verify_model_asset(cfg)
+
+    def test_path_escape_and_network_paths_rejected(self) -> None:
+        bad_paths = [
+            "../outside.gguf",
+            "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/model.gguf",
+            "hf://Qwen/Qwen3-4B-Instruct-2507",
+            "//fileserver/share/model.gguf",
+            "Qwen/Qwen3-4B-Instruct-2507",
+        ]
+        for bad in bad_paths:
+            with self.subTest(bad_path=bad):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    cfg_path = _write_temp_project(root, toml_overrides={"path": bad})
+                    with self.assertRaises(AssetError):
+                        load_config(cfg_path, project_root=root, platform_name="win32")
+
+    def test_symlink_escaping_model_root_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root / "outside.gguf"
+            outside.write_bytes(b"secret")
+            cfg_path = _write_temp_project(root, model_bytes=None)
+            link_path = root / "models" / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+            try:
+                os.symlink(outside, link_path)
+            except OSError:
+                self.skipTest("Symlink creation requires elevated privileges on this Windows host")
+            with self.assertRaises(AssetError):
+                load_config(cfg_path, project_root=root, platform_name="win32")
+
+    def test_invalid_batch_sizes_rejected(self) -> None:
+        invalid_cases = [
+            {"n_ubatch": 0, "n_batch": 256, "n_ctx": 4096},
+            {"n_ubatch": 512, "n_batch": 256, "n_ctx": 4096},
+            {"n_ubatch": 128, "n_batch": 8192, "n_ctx": 4096},
+            {"n_ubatch": 128, "n_batch": 256, "n_ctx": 64, "max_new_tokens": 96},
+        ]
+        for overrides in invalid_cases:
+            with self.subTest(overrides=overrides):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    cfg_path = _write_temp_project(root, toml_overrides=overrides)
+                    with self.assertRaises(ConfigError):
+                        load_config(cfg_path, project_root=root, platform_name="win32")
+
+    def test_unsupported_accelerator_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Unknown accelerator
+            cfg_unknown = _write_temp_project(root, toml_overrides={"accelerator": "rocm"})
+            with self.assertRaises(ConfigError):
+                load_config(cfg_unknown, project_root=root, platform_name="win32")
+
+            # Metal on Windows
+            cfg_metal = _write_temp_project(root, toml_overrides={"accelerator": "metal"})
+            with self.assertRaises(AcceleratorError):
+                load_config(cfg_metal, project_root=root, platform_name="win32")
+
+            # CUDA on macOS
+            cfg_cuda = _write_temp_project(root, toml_overrides={"accelerator": "cuda"})
+            with self.assertRaises(AcceleratorError):
+                load_config(cfg_cuda, project_root=root, platform_name="darwin")
+
+            # CUDA with 0 GPU layers (silent CPU fallback not allowed)
+            cfg_silent = _write_temp_project(
+                root, toml_overrides={"accelerator": "cuda", "n_gpu_layers": 0}
+            )
+            with self.assertRaises(ConfigError):
+                load_config(cfg_silent, project_root=root, platform_name="win32")
+
+    def test_phase1_matrix_and_lockfile_inspector(self) -> None:
+        repo_root = Path(__file__).resolve().parent.parent
+        matrix = load_bench_matrix(
+            repo_root / "configs" / "phase1.toml", project_root=repo_root
+        )
+        self.assertEqual([p.id for p in matrix.profiles], ["P0", "P1", "P2", "P3", "P4", "P5"])
+        self.assertEqual(matrix.first_requests + matrix.warm_requests, 6)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            lf = Path(tmp) / "requirements.lock"
+            lf.write_text(
+                "--extra-index-url https://example.com/simple\n"
+                "psutil==6.0.0\n",
+                encoding="utf-8",
+            )
+            violations = inspect_lockfile(lf)
+            self.assertTrue(any("forbidden pip directive" in v for v in violations))
+            self.assertTrue(any("missing --hash=sha256:" in v for v in violations))
+
+    def test_qwen3_4b_kv_math(self) -> None:
+        arch = ModelArchitecture("qwen3", n_layers=36, n_kv_heads=8, head_dim=128, kv_cache_dtype_bytes=2)
+        self.assertEqual(arch.kv_bytes_per_token, 147_456)
+        self.assertEqual(arch.kv_bytes_for_context(4096), 576 * 1024 * 1024)
+
+
+if __name__ == "__main__":
+    unittest.main()

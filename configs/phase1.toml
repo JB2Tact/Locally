@@ -1,0 +1,55 @@
+# Locally Core — Phase 1 Day 3 Benchmark Matrix
+# Sweep one variable at a time against Qwen3-4B-Instruct-2507 (Q4_K_M).
+
+[sweep]
+target_prompt_tokens = 1500
+first_requests = 1
+warm_requests = 5
+occupancy_profile = "P0"
+occupancy_token_targets = [512, 2048, 3584]
+warm_leak_profile = "P0"
+warm_leak_requests = 20
+max_swap_growth_bytes = 536870912
+decision_suite = "fixtures/decisions.jsonl"
+
+[[profiles]]
+id = "P0"
+n_ctx = 4096
+n_batch = 256
+n_ubatch = 128
+question = "What does the proposed default cost?"
+
+[[profiles]]
+id = "P1"
+n_ctx = 2048
+n_batch = 256
+n_ubatch = 128
+question = "How much capacity can we remove?"
+
+[[profiles]]
+id = "P2"
+n_ctx = 8192
+n_batch = 256
+n_ubatch = 128
+question = "What does doubling context cost?"
+
+[[profiles]]
+id = "P3"
+n_ctx = 4096
+n_batch = 128
+n_ubatch = 128
+question = "Does a smaller logical batch help?"
+
+[[profiles]]
+id = "P4"
+n_ctx = 4096
+n_batch = 512
+n_ubatch = 128
+question = "Does a larger logical batch improve prefill?"
+
+[[profiles]]
+id = "P5"
+n_ctx = 4096
+n_batch = 256
+n_ubatch = 64
+question = "Does reducing physical work per step lower peak memory?"

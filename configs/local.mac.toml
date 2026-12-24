@@ -1,0 +1,24 @@
+# Locally Core — Phase 1 macOS secondary configuration (Apple Silicon Metal)
+# Target model: Qwen3-4B-Instruct-2507 (Q4_K_M)
+
+[model]
+model_root = "models"
+path = "models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+manifest = "models/manifest.json"
+accelerator = "metal"
+n_gpu_layers = -1
+backend = "embedded"
+
+[inference]
+n_ctx = 4096
+n_batch = 256
+n_ubatch = 128
+max_new_tokens = 96
+temperature = 0.0
+seed = 42
+logits_all = false
+timeout_seconds = 60.0
+
+[measurement]
+sample_interval_ms = 100
+results_dir = "results/phase1"

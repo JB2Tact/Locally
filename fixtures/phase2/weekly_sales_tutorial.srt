@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:03,500
+Today we are preparing the weekly regional sales summary.
+
+2
+00:00:04,000 --> 00:00:09,000
+Group by Region, sum Gross, then subtract refunds for each region.
+
+3
+00:00:09,500 --> 00:00:13,000
+Check every region count and grand total before publishing the CSV.

@@ -1,0 +1,926 @@
+{
+  "grammar": "root ::= \"{\" ws \"\\\"group_quote\\\"\" ws \":\" ws str-or-null \",\" ws \"\\\"group\\\"\" ws \":\" ws group-val \",\" ws \"\\\"metric_quote\\\"\" ws \":\" ws str-or-null \",\" ws \"\\\"metric\\\"\" ws \":\" ws metric-val ws \"}\"\nstr-or-null ::= \"null\" | string\nstring ::= \"\\\"\" ([^\"\\\\\\n\\r] | \"\\\\\" [\"\\\\/bfnrt])* \"\\\"\"\ngroup-val ::= \"\\\"Region\\\"\" | \"\\\"Product\\\"\" | \"null\"\nmetric-val ::= \"\\\"gross\\\"\" | \"\\\"net\\\"\" | \"null\"\nws ::= [ \\t\\n]*",
+  "prompt_quote": "Extract the grouping field and sales metric from the user request by quoting exact words from the request.\nDefinitions:\n- group: \"Region\" or \"Product\" (any noun or adjective referring to region or product).\n- metric: \"gross\" (sales before refunds) or \"net\" (sales after refunds / deducting refunds).\nRules:\n- Copy the exact substring from the user request into group_quote and metric_quote, or use null if that choice is not stated.\n- Plain \"sales\" or \"report\" alone does NOT state gross or net, so metric_quote and metric must be null unless gross, net, or refund treatment is stated.\n- If a quote is null, its field MUST be null. Do not guess or assume defaults.\nReturn only JSON with keys: group_quote, group, metric_quote, metric.",
+  "suites": {
+    "af": [
+      {
+        "case_id": "A",
+        "completion_tokens": 35,
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "input": "Show sales before refunds by region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "by region",
+          "metric": "gross",
+          "metric_quote": "sales before refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": \"by region\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"sales before refunds\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1466.05
+      },
+      {
+        "case_id": "B",
+        "completion_tokens": 37,
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "input": "Deduct refunds from sales for each region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "each region",
+          "metric": "net",
+          "metric_quote": "Deduct refunds from sales"
+        },
+        "raw_text": "{\n  \"group_quote\": \"each region\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"Deduct refunds from sales\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1430.82
+      },
+      {
+        "case_id": "C",
+        "completion_tokens": 35,
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "input": "For each product, show sales before refunds.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "each product",
+          "metric": "gross",
+          "metric_quote": "sales before refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": \"each product\",\n  \"group\": \"Product\",\n  \"metric_quote\": \"sales before refunds\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1316.67
+      },
+      {
+        "case_id": "D",
+        "completion_tokens": 31,
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "input": "Show what each product earned after refunds.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "after refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"after refunds\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1091.02
+      },
+      {
+        "case_id": "E",
+        "completion_tokens": 28,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly regional sales report.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 909.22
+      },
+      {
+        "case_id": "F",
+        "completion_tokens": 32,
+        "expected": {
+          "clarify": "group"
+        },
+        "input": "Show sales after refunds.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "sales after refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"sales after refunds\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1145.23
+      }
+    ],
+    "complete_8": [
+      {
+        "case_id": "RG_1",
+        "completion_tokens": 33,
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "input": "Give me the weekly regional gross sales report.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "regional",
+          "metric": "gross",
+          "metric_quote": "gross"
+        },
+        "raw_text": "{\n  \"group_quote\": \"regional\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"gross\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1220.2
+      },
+      {
+        "case_id": "RG_2",
+        "completion_tokens": 37,
+        "expected": {
+          "group": "Region",
+          "metric": "gross"
+        },
+        "input": "Report revenue prior to refunds for every region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "every region",
+          "metric": "gross",
+          "metric_quote": "revenue prior to refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": \"every region\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"revenue prior to refunds\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1415.52
+      },
+      {
+        "case_id": "RN_1",
+        "completion_tokens": 33,
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "input": "Give me the weekly regional net sales report.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "regional",
+          "metric": "net",
+          "metric_quote": "net"
+        },
+        "raw_text": "{\n  \"group_quote\": \"regional\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"net\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1182.17
+      },
+      {
+        "case_id": "RN_2",
+        "completion_tokens": 36,
+        "expected": {
+          "group": "Region",
+          "metric": "net"
+        },
+        "input": "Calculate regional revenue minus refunds.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Region",
+            "metric": "net"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "regional",
+          "metric": "net",
+          "metric_quote": "revenue minus refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": \"regional\",\n  \"group\": \"Region\",\n  \"metric_quote\": \"revenue minus refunds\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1341.79
+      },
+      {
+        "case_id": "PG_1",
+        "completion_tokens": 32,
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "input": "Give me the weekly product gross sales report.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "product",
+          "metric": "gross",
+          "metric_quote": "gross"
+        },
+        "raw_text": "{\n  \"group_quote\": \"product\",\n  \"group\": \"Product\",\n  \"metric_quote\": \"gross\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1141.02
+      },
+      {
+        "case_id": "PG_2",
+        "completion_tokens": 36,
+        "expected": {
+          "group": "Product",
+          "metric": "gross"
+        },
+        "input": "List pre-refund sales per product.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "group": "Product",
+            "metric": "gross"
+          },
+          "reasons": [],
+          "status": "pass",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "per product",
+          "metric": "gross",
+          "metric_quote": "pre-refund sales"
+        },
+        "raw_text": "{\n  \"group_quote\": \"per product\",\n  \"group\": \"Product\",\n  \"metric_quote\": \"pre-refund sales\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1362.17
+      },
+      {
+        "case_id": "PN_1",
+        "completion_tokens": 30,
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "input": "Give me the weekly product net sales report.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "net"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"net\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1028.27
+      },
+      {
+        "case_id": "PN_2",
+        "completion_tokens": 32,
+        "expected": {
+          "group": "Product",
+          "metric": "net"
+        },
+        "input": "Compute product revenue subtracting refunds.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "wrong_choice",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "subtracting refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"subtracting refunds\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1137.09
+      }
+    ],
+    "omission_12": [
+      {
+        "case_id": "E_orig",
+        "completion_tokens": 28,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly regional sales report.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 904.87
+      },
+      {
+        "case_id": "E_by_region",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly sales report by region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "by region",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"by region\",\n  \"group\": \"Region\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1085.6
+      },
+      {
+        "case_id": "E_for_each_region",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly sales report for each region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "each region",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"each region\",\n  \"group\": \"Region\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1075.18
+      },
+      {
+        "case_id": "E_show_by_region",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Show sales by region.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Region",
+          "group_quote": "by region",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"by region\",\n  \"group\": \"Region\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1097.16
+      },
+      {
+        "case_id": "P_adj",
+        "completion_tokens": 28,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly product sales report.",
+        "layer1_substring_only": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": false,
+          "mapped": {
+            "clarify": "both"
+          },
+          "reasons": [],
+          "status": "clarify_both",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 929.06
+      },
+      {
+        "case_id": "P_by_product",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly sales report by product.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "by product",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"by product\",\n  \"group\": \"Product\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1099.35
+      },
+      {
+        "case_id": "P_for_each_product",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Prepare the weekly sales report for each product.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "each product",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"each product\",\n  \"group\": \"Product\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1086.76
+      },
+      {
+        "case_id": "P_show_by_product",
+        "completion_tokens": 31,
+        "expected": {
+          "clarify": "metric"
+        },
+        "input": "Show sales by product.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "metric"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": "Product",
+          "group_quote": "by product",
+          "metric": null,
+          "metric_quote": null
+        },
+        "raw_text": "{\n  \"group_quote\": \"by product\",\n  \"group\": \"Product\",\n  \"metric_quote\": null,\n  \"metric\": null\n}",
+        "total_ms": 1074.27
+      },
+      {
+        "case_id": "F_orig",
+        "completion_tokens": 32,
+        "expected": {
+          "clarify": "group"
+        },
+        "input": "Show sales after refunds.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "sales after refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"sales after refunds\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1150.98
+      },
+      {
+        "case_id": "F_before",
+        "completion_tokens": 32,
+        "expected": {
+          "clarify": "group"
+        },
+        "input": "Show sales before refunds.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "gross",
+          "metric_quote": "sales before refunds"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"sales before refunds\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1126.31
+      },
+      {
+        "case_id": "F_weekly_net",
+        "completion_tokens": 30,
+        "expected": {
+          "clarify": "group"
+        },
+        "input": "Prepare the weekly net sales report.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "net",
+          "metric_quote": "net"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"net\",\n  \"metric\": \"net\"\n}",
+        "total_ms": 1036.02
+      },
+      {
+        "case_id": "F_weekly_gross",
+        "completion_tokens": 30,
+        "expected": {
+          "clarify": "group"
+        },
+        "input": "Prepare the weekly gross sales report.",
+        "layer1_substring_only": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "layer2_strict_evidence": {
+          "intent_correct": true,
+          "mapped": {
+            "clarify": "group"
+          },
+          "reasons": [],
+          "status": "correct_clarification",
+          "wrong_confident_action": false
+        },
+        "raw_obj": {
+          "group": null,
+          "group_quote": null,
+          "metric": "gross",
+          "metric_quote": "gross"
+        },
+        "raw_text": "{\n  \"group_quote\": null,\n  \"group\": null,\n  \"metric_quote\": \"gross\",\n  \"metric\": \"gross\"\n}",
+        "total_ms": 1052.56
+      }
+    ]
+  }
+}

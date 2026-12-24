@@ -1,0 +1,250 @@
+{
+  "abcd_memory": {
+    "baseline_dedicated_vram_bytes": 1312817152,
+    "dedicated_vram_delta_estimate_bytes": 2985295872,
+    "peak_dedicated_vram_bytes": 4298113024,
+    "peak_host_rss_bytes": 3282702336,
+    "swap_growth_bytes": 7905280,
+    "wddm_attribution_caveat": true
+  },
+  "abcd_scheduler_stats": {
+    "blocked_dependent_count": 0,
+    "cancelled_active_count": 0,
+    "cancelled_queued_count": 0,
+    "close_count": 1,
+    "generate_count": 56,
+    "headroom_pause_count": 0,
+    "load_count": 1,
+    "max_simultaneous_active": 1,
+    "queued_overflow_rejections": 0,
+    "reset_count": 56,
+    "runtime_unavailable": false,
+    "safety_margin_bytes": 512000000,
+    "timeout_count": 0
+  },
+  "condition_A": {
+    "accuracy_pct": 100.0,
+    "attempted": 1,
+    "blocked_valid_reports": 0,
+    "correct": 1,
+    "correct_reports_per_minute": 40.56,
+    "max_total_ms": 1479.17,
+    "median_queue_wait_ms": 0.0,
+    "median_total_ms": 1479.17,
+    "total_model_calls": 2,
+    "wrong_published_reports": 0
+  },
+  "condition_B": {
+    "accuracy_pct": 58.33,
+    "attempted": 12,
+    "blocked_valid_reports": 2,
+    "correct": 7,
+    "correct_reports_per_minute": 22.65,
+    "max_total_ms": 2096.98,
+    "median_queue_wait_ms": 0.0,
+    "median_total_ms": 1529.1,
+    "total_model_calls": 24,
+    "wrong_published_reports": 3
+  },
+  "condition_C": {
+    "accuracy_pct": 66.67,
+    "attempted": 12,
+    "blocked_valid_reports": 3,
+    "correct": 8,
+    "correct_reports_per_minute": 18.26,
+    "max_total_ms": 3454.85,
+    "median_queue_wait_ms": 0.0,
+    "median_total_ms": 2189.91,
+    "total_model_calls": 30,
+    "wrong_published_reports": 1
+  },
+  "condition_D": {
+    "accuracy_pct": 100.0,
+    "attempted": 1,
+    "blocked_valid_reports": 0,
+    "correct": 1,
+    "correct_reports_per_minute": 211.81,
+    "max_total_ms": 283.27,
+    "median_queue_wait_ms": 0.0,
+    "median_total_ms": 283.27,
+    "total_model_calls": 0,
+    "wrong_published_reports": 0
+  },
+  "execution_mode": "live_windows_cuda",
+  "fixture_path": "fixtures/phase2/live_bc_cases.jsonl",
+  "fixture_sha256": "41460364bee48420c5e0ccaf34b6b8e20d2328f348eeed7ec1f3018d2335468f",
+  "live_scaling_P0": {
+    "gpu_offload_confirmed": true,
+    "memory": {
+      "baseline_dedicated_vram_bytes": 1406140416,
+      "dedicated_vram_delta_estimate_bytes": 3196059648,
+      "peak_dedicated_vram_bytes": 4602200064,
+      "peak_host_rss_bytes": 3269148672,
+      "swap_growth_bytes": 0,
+      "wddm_attribution_caveat": true
+    },
+    "model_id": "Qwen3-4B-Instruct-2507",
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "n_ctx": 4096,
+    "profile": "P0",
+    "rows": [
+      {
+        "completed_correct": 5,
+        "completion_tokens_total": 125,
+        "correct_calls_per_minute": 60.11,
+        "failed": 0,
+        "jobs": 5,
+        "load_count": 1,
+        "max_queue_wait_ms": 3984.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 1000.0,
+        "median_queue_wait_ms": 2000.0,
+        "n_ctx": 4096,
+        "profile": "P0",
+        "prompt_tokens_total": 990,
+        "wall_ms": 4990.47
+      }
+    ],
+    "scheduler_stats": {
+      "blocked_dependent_count": 0,
+      "cancelled_active_count": 0,
+      "cancelled_queued_count": 0,
+      "close_count": 1,
+      "generate_count": 6,
+      "headroom_pause_count": 0,
+      "load_count": 1,
+      "max_simultaneous_active": 1,
+      "queued_overflow_rejections": 0,
+      "reset_count": 6,
+      "runtime_unavailable": false,
+      "safety_margin_bytes": 512000000,
+      "timeout_count": 0
+    },
+    "trace_ref": "results\\phase2\\traces\\phase2-live-scaling-P0-run-20261223T220838Z-6d26a94d.jsonl"
+  },
+  "live_scaling_P1": {
+    "gpu_offload_confirmed": true,
+    "memory": {
+      "baseline_dedicated_vram_bytes": 1404043264,
+      "dedicated_vram_delta_estimate_bytes": 2896166912,
+      "peak_dedicated_vram_bytes": 4300210176,
+      "peak_host_rss_bytes": 3277328384,
+      "swap_growth_bytes": 0,
+      "wddm_attribution_caveat": true
+    },
+    "model_id": "Qwen3-4B-Instruct-2507",
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "n_ctx": 2048,
+    "profile": "P1",
+    "rows": [
+      {
+        "completed_correct": 1,
+        "completion_tokens_total": 25,
+        "correct_calls_per_minute": 60.18,
+        "failed": 0,
+        "jobs": 1,
+        "load_count": 1,
+        "max_queue_wait_ms": 0.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 1000.0,
+        "median_queue_wait_ms": 0.0,
+        "n_ctx": 2048,
+        "profile": "P1",
+        "prompt_tokens_total": 198,
+        "wall_ms": 996.96
+      },
+      {
+        "completed_correct": 2,
+        "completion_tokens_total": 50,
+        "correct_calls_per_minute": 60.58,
+        "failed": 0,
+        "jobs": 2,
+        "load_count": 1,
+        "max_queue_wait_ms": 1000.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 992.0,
+        "median_queue_wait_ms": 500.0,
+        "n_ctx": 2048,
+        "profile": "P1",
+        "prompt_tokens_total": 396,
+        "wall_ms": 1980.86
+      },
+      {
+        "completed_correct": 5,
+        "completion_tokens_total": 125,
+        "correct_calls_per_minute": 59.9,
+        "failed": 0,
+        "jobs": 5,
+        "load_count": 1,
+        "max_queue_wait_ms": 4000.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 1000.0,
+        "median_queue_wait_ms": 1984.0,
+        "n_ctx": 2048,
+        "profile": "P1",
+        "prompt_tokens_total": 990,
+        "wall_ms": 5008.04
+      },
+      {
+        "completed_correct": 10,
+        "completion_tokens_total": 250,
+        "correct_calls_per_minute": 58.38,
+        "failed": 0,
+        "jobs": 10,
+        "load_count": 1,
+        "max_queue_wait_ms": 9250.0,
+        "max_simultaneous_active": 1,
+        "median_exec_ms": 1031.0,
+        "median_queue_wait_ms": 4609.5,
+        "n_ctx": 2048,
+        "profile": "P1",
+        "prompt_tokens_total": 1980,
+        "wall_ms": 10278.18
+      }
+    ],
+    "scheduler_stats": {
+      "blocked_dependent_count": 0,
+      "cancelled_active_count": 0,
+      "cancelled_queued_count": 0,
+      "close_count": 1,
+      "generate_count": 19,
+      "headroom_pause_count": 0,
+      "load_count": 1,
+      "max_simultaneous_active": 1,
+      "queued_overflow_rejections": 0,
+      "reset_count": 19,
+      "runtime_unavailable": false,
+      "safety_margin_bytes": 512000000,
+      "timeout_count": 0
+    },
+    "trace_ref": "results\\phase2\\traces\\phase2-live-scaling-P1-run-20261223T220838Z-6d26a94d.jsonl"
+  },
+  "metadata": {
+    "commit": "uncommitted",
+    "dependencies": {
+      "llama-cpp-python": "0.3.31",
+      "numpy": "2.4.6",
+      "psutil": "7.2.2",
+      "pytest": "9.2.0"
+    },
+    "platform": {
+      "machine": "AMD64",
+      "python_version": "3.11.4",
+      "release": "10",
+      "system": "Windows",
+      "version": "10.0.26200"
+    },
+    "requested_accelerator": "cuda",
+    "run_id": "run-20261223T220838Z-6d26a94d",
+    "sample_interval_ms": 100,
+    "timestamp_utc": "2026-12-23T22:08:38.099205+00:00"
+  },
+  "model": {
+    "gpu_offload_confirmed": true,
+    "model_id": "Qwen3-4B-Instruct-2507",
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "n_ctx": 2048,
+    "profile": "P1",
+    "quantization": "Q4_K_M"
+  }
+}

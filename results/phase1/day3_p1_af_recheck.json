@@ -1,0 +1,338 @@
+{
+  "backend_mode": "live",
+  "cases": [
+    {
+      "backend_mode": "live",
+      "case_id": "A",
+      "error": null,
+      "expected": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "timings": {
+        "completion_tokens_per_sec": 14.45,
+        "eval_ms": 1107.575,
+        "prompt_eval_ms": 651.137,
+        "prompt_tokens_per_sec": 130.54,
+        "total_ms": 1758.713,
+        "ttft_ms": 651.137
+      },
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 85,
+        "total_tokens": 101
+      }
+    },
+    {
+      "backend_mode": "live",
+      "case_id": "B",
+      "error": null,
+      "expected": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": true,
+      "parsed": {
+        "group": "Region",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Region\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "timings": {
+        "completion_tokens_per_sec": 11.48,
+        "eval_ms": 1393.732,
+        "prompt_eval_ms": 147.267,
+        "prompt_tokens_per_sec": 590.76,
+        "total_ms": 1540.999,
+        "ttft_ms": 147.267
+      },
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 87,
+        "total_tokens": 103
+      }
+    },
+    {
+      "backend_mode": "live",
+      "case_id": "C",
+      "error": null,
+      "expected": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "gross"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"gross\"\n}",
+      "status": "pass",
+      "timings": {
+        "completion_tokens_per_sec": 8.91,
+        "eval_ms": 1795.07,
+        "prompt_eval_ms": 379.629,
+        "prompt_tokens_per_sec": 229.17,
+        "total_ms": 2174.699,
+        "ttft_ms": 379.629
+      },
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 87,
+        "total_tokens": 103
+      }
+    },
+    {
+      "backend_mode": "live",
+      "case_id": "D",
+      "error": null,
+      "expected": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": true,
+      "parsed": {
+        "group": "Product",
+        "metric": "net"
+      },
+      "raw_text": "{\n  \"group\": \"Product\",\n  \"metric\": \"net\"\n}",
+      "status": "pass",
+      "timings": {
+        "completion_tokens_per_sec": 8.32,
+        "eval_ms": 1921.98,
+        "prompt_eval_ms": 382.226,
+        "prompt_tokens_per_sec": 225.0,
+        "total_ms": 2304.206,
+        "ttft_ms": 382.226
+      },
+      "usage": {
+        "completion_tokens": 16,
+        "prompt_tokens": 86,
+        "total_tokens": 102
+      }
+    },
+    {
+      "backend_mode": "live",
+      "case_id": "E",
+      "error": null,
+      "expected": {
+        "clarify": "metric"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": false,
+      "parsed": {
+        "clarify": "group"
+      },
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "wrong_choice",
+      "timings": {
+        "completion_tokens_per_sec": 8.8,
+        "eval_ms": 1136.666,
+        "prompt_eval_ms": 383.135,
+        "prompt_tokens_per_sec": 221.85,
+        "total_ms": 1519.802,
+        "ttft_ms": 383.135
+      },
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 85,
+        "total_tokens": 95
+      }
+    },
+    {
+      "backend_mode": "live",
+      "case_id": "F",
+      "error": null,
+      "expected": {
+        "clarify": "group"
+      },
+      "finish_reason": "stop",
+      "format_valid": true,
+      "intent_correct": true,
+      "parsed": {
+        "clarify": "group"
+      },
+      "raw_text": "{\n  \"clarify\": \"group\"\n}",
+      "status": "correct_clarification",
+      "timings": {
+        "completion_tokens_per_sec": 8.8,
+        "eval_ms": 1136.185,
+        "prompt_eval_ms": 377.004,
+        "prompt_tokens_per_sec": 220.16,
+        "total_ms": 1513.19,
+        "ttft_ms": 377.004
+      },
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 83,
+        "total_tokens": 93
+      }
+    }
+  ],
+  "command": "probe",
+  "memory_summary": {
+    "baseline_dedicated_vram_bytes": 4155506688,
+    "baseline_swap_used_bytes": 2869850111,
+    "collector": "psutil",
+    "dedicated_vram_delta_estimate_bytes": 2990538752,
+    "high_water_rss_bytes": 3209781248,
+    "peak_dedicated_vram_bytes": 7146045440,
+    "peak_process_rss_bytes": 3218280448,
+    "peak_swap_used_bytes": 2925547520,
+    "sample_count": 183,
+    "stage_snapshots": {
+      "post_case_A": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3184668672,
+        "swap_used_bytes": 2925547520
+      },
+      "post_case_B": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3178307584,
+        "swap_used_bytes": 2925547520
+      },
+      "post_case_C": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3180519424,
+        "swap_used_bytes": 2925498368
+      },
+      "post_case_D": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3214893056,
+        "swap_used_bytes": 2925211648
+      },
+      "post_case_E": {
+        "dedicated_vram_used_bytes": 7146045440,
+        "rss_bytes": 3192016896,
+        "swap_used_bytes": 2925211648
+      },
+      "post_case_F": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3218280448,
+        "swap_used_bytes": 2925211648
+      },
+      "post_close": {
+        "dedicated_vram_used_bytes": 4258267136,
+        "rss_bytes": 611438592,
+        "swap_used_bytes": 2925211648
+      },
+      "post_load": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 2869948416,
+        "swap_used_bytes": 2895671296
+      },
+      "pre_case_A": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 2867863552,
+        "swap_used_bytes": 2925547520
+      },
+      "pre_case_B": {
+        "dedicated_vram_used_bytes": 7146045440,
+        "rss_bytes": 3198152704,
+        "swap_used_bytes": 2925547520
+      },
+      "pre_case_C": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3178307584,
+        "swap_used_bytes": 2925547520
+      },
+      "pre_case_D": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3212931072,
+        "swap_used_bytes": 2925498368
+      },
+      "pre_case_E": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3182583808,
+        "swap_used_bytes": 2925211648
+      },
+      "pre_case_F": {
+        "dedicated_vram_used_bytes": null,
+        "rss_bytes": 3186462720,
+        "swap_used_bytes": 2925211648
+      },
+      "pre_close": {
+        "dedicated_vram_used_bytes": 7146045440,
+        "rss_bytes": 3199438848,
+        "swap_used_bytes": 2925211648
+      },
+      "pre_load": {
+        "dedicated_vram_used_bytes": 4155506688,
+        "rss_bytes": 26796032,
+        "swap_used_bytes": 2869850111
+      }
+    },
+    "swap_growth_bytes": 55697409,
+    "wddm_attribution_caveat": true
+  },
+  "reproducibility": {
+    "commit": "uncommitted",
+    "dependencies": {
+      "llama-cpp-python": "0.3.31",
+      "numpy": "2.4.6",
+      "psutil": "7.2.2",
+      "pytest": "9.2.0"
+    },
+    "platform": {
+      "machine": "AMD64",
+      "python_version": "3.11.4",
+      "release": "10",
+      "system": "Windows",
+      "version": "10.0.26200"
+    },
+    "requested_accelerator": "cuda",
+    "run_id": "run-20261223T022706Z-f0f2152b",
+    "sample_interval_ms": 100,
+    "timestamp_utc": "2026-12-23T02:27:06.504558+00:00"
+  },
+  "runtime": {
+    "backend_mode": "live",
+    "backend_name": "llama-cpp-python",
+    "binding_version": "0.3.31",
+    "chat_template": "qwen3-chatml",
+    "effective_accelerator": "cuda",
+    "effective_n_batch": 256,
+    "effective_n_ctx": 2048,
+    "effective_n_gpu_layers": -1,
+    "effective_n_ubatch": 128,
+    "gpu_offload_confirmed": true,
+    "kv_cache_theoretical_bytes": 301989888,
+    "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+    "load_ms": 3213.618,
+    "logits_all": false,
+    "model_id": "Qwen3-4B-Instruct-2507",
+    "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+    "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+    "n_threads": 10,
+    "quantization": "Q4_K_M",
+    "requested_accelerator": "cuda",
+    "requested_n_batch": 256,
+    "requested_n_ctx": 2048,
+    "requested_n_gpu_layers": -1,
+    "requested_n_ubatch": 128,
+    "warnings": []
+  },
+  "score": {
+    "format_valid": 6,
+    "intent_correct": 5,
+    "qualifies_for_integration": false,
+    "total": 6
+  },
+  "suite_sha256": "233b1e791306d452ac4bb81e389793ad5ca274adca95eacd0385c8c99a7c1f15",
+  "trace_path": "results/phase1/traces/probe-run-20261223T022706Z-f0f2152b.jsonl"
+}

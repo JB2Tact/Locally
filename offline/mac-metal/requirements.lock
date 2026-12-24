@@ -1,0 +1,17 @@
+# Offline lockfile scaffold for macOS arm64 + Python 3.12 + Metal (Apple Silicon)
+# Populate with exact pinned versions and --hash=sha256:... matching the approved
+# wheels placed in offline/mac-metal/wheels/.
+#
+# Rules (Locally Phase 1):
+# - Exact == version pins only, with --hash=sha256:... for every package
+# - No --index-url, --extra-index-url, VCS links, or remote URLs
+# - Install strictly offline with:
+#   .venv/bin/python -m pip --isolated --disable-pip-version-check install \
+#     --no-index --only-binary=:all: --require-hashes \
+#     --find-links ./offline/mac-metal/wheels -r ./offline/mac-metal/requirements.lock
+#
+# Required packages to pin when building the offline wheel bundle:
+# - llama-cpp-python (Metal-enabled cp312 macosx_arm64 wheel + transitive deps)
+# - numpy
+# - psutil
+# - pytest (+ pluggy, iniconfig, packaging)

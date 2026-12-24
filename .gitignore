@@ -1,0 +1,26 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Model weights, offline binary wheels & raw traces (keep out of Git per Phase 1)
+models/*.gguf
+models/*.bin
+offline/*/wheels/*.whl
+offline/*/wheels/*.tar.gz
+results/phase1/traces/
+results/phase2/traces/
+*.etl
+*.pcap
+*.pcapng
+*.pml
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

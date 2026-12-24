@@ -1,0 +1,680 @@
+{
+  "occupancy": [
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 2092.878,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4151312384,
+        "baseline_swap_used_bytes": 3049447424,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3314548736,
+        "high_water_rss_bytes": 3212226560,
+        "peak_dedicated_vram_bytes": 7465861120,
+        "peak_process_rss_bytes": 3221307392,
+        "peak_swap_used_bytes": 3049447424,
+        "sample_count": 82,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4273995776,
+            "rss_bytes": 623251456,
+            "swap_used_bytes": 3017658367
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3219902464,
+            "swap_used_bytes": 3017658367
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2868002816,
+            "swap_used_bytes": 3044831232
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": 7465861120,
+            "rss_bytes": 3204743168,
+            "swap_used_bytes": 3017658367
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2868232192,
+            "swap_used_bytes": 3044831232
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4151312384,
+            "rss_bytes": 27152384,
+            "swap_used_bytes": 3049447424
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P0",
+      "prompt_digest": "861a8dfb6463908100d95d1991369d25b88c20d99b4fca68bd3926e8587434ae",
+      "prompt_tokens": 518,
+      "question": "What does the proposed default cost?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022351Z-f3c1bd81",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:23:51.849001+00:00"
+      },
+      "run_id": "occupancy_512-P0-run-20261223T022351Z-f3c1bd81",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2978.593,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "occupancy_512",
+      "trace_path": "results/phase1/traces/bench-occupancy_512-P0-run-20261223T022351Z-f3c1bd81.jsonl",
+      "warm_count": 0,
+      "warm_max_ms": null,
+      "warm_median_ms": null
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 4636.034,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4151312384,
+        "baseline_swap_used_bytes": 3017658367,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3327131648,
+        "high_water_rss_bytes": 3213537280,
+        "peak_dedicated_vram_bytes": 7478444032,
+        "peak_process_rss_bytes": 3221999616,
+        "peak_swap_used_bytes": 3017658367,
+        "sample_count": 103,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4273995776,
+            "rss_bytes": 623128576,
+            "swap_used_bytes": 3017441280
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3221999616,
+            "swap_used_bytes": 3017441280
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2879041536,
+            "swap_used_bytes": 3017441280
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": 7478444032,
+            "rss_bytes": 3189682176,
+            "swap_used_bytes": 3017441280
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2876805120,
+            "swap_used_bytes": 3017441280
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4151312384,
+            "rss_bytes": 27037696,
+            "swap_used_bytes": 3017658367
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P0",
+      "prompt_digest": "071a1a492c3aec4633d7ed22e170ac66fb73a9bb1e76c95e98028a28979e5d67",
+      "prompt_tokens": 2052,
+      "question": "What does the proposed default cost?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022404Z-f3b34c06",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:24:04.084572+00:00"
+      },
+      "run_id": "occupancy_2048-P0-run-20261223T022404Z-f3b34c06",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2966.745,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "occupancy_2048",
+      "trace_path": "results/phase1/traces/bench-occupancy_2048-P0-run-20261223T022404Z-f3b34c06.jsonl",
+      "warm_count": 0,
+      "warm_max_ms": null,
+      "warm_median_ms": null
+    },
+    {
+      "all_valid": true,
+      "backend_mode": "live",
+      "failure_mode": null,
+      "first_request_ms": 7986.675,
+      "memory_summary": {
+        "baseline_dedicated_vram_bytes": 4151312384,
+        "baseline_swap_used_bytes": 3017441280,
+        "collector": "psutil",
+        "dedicated_vram_delta_estimate_bytes": 3339714560,
+        "high_water_rss_bytes": 3212185600,
+        "peak_dedicated_vram_bytes": 7491026944,
+        "peak_process_rss_bytes": 3221274624,
+        "peak_swap_used_bytes": 3017441280,
+        "sample_count": 122,
+        "stage_snapshots": {
+          "post_close": {
+            "dedicated_vram_used_bytes": 4273995776,
+            "rss_bytes": 622657536,
+            "swap_used_bytes": 2894647296
+          },
+          "post_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 3221274624,
+            "swap_used_bytes": 2894647296
+          },
+          "post_load": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2868006912,
+            "swap_used_bytes": 3015475200
+          },
+          "pre_close": {
+            "dedicated_vram_used_bytes": 7491026944,
+            "rss_bytes": 3188846592,
+            "swap_used_bytes": 2894647296
+          },
+          "pre_fresh_process_first_0": {
+            "dedicated_vram_used_bytes": null,
+            "rss_bytes": 2900688896,
+            "swap_used_bytes": 3015475200
+          },
+          "pre_load": {
+            "dedicated_vram_used_bytes": 4151312384,
+            "rss_bytes": 26796032,
+            "swap_used_bytes": 3017441280
+          }
+        },
+        "swap_growth_bytes": 0,
+        "wddm_attribution_caveat": true
+      },
+      "profile_id": "P0",
+      "prompt_digest": "04a2febfa290f41922b6a16ec995d451cd502e5adeeb417e648c2a7825a5b7ea",
+      "prompt_tokens": 3586,
+      "question": "What does the proposed default cost?",
+      "reproducibility": {
+        "commit": "uncommitted",
+        "dependencies": {
+          "llama-cpp-python": "0.3.31",
+          "numpy": "2.4.6",
+          "psutil": "7.2.2",
+          "pytest": "9.2.0"
+        },
+        "platform": {
+          "machine": "AMD64",
+          "python_version": "3.11.4",
+          "release": "10",
+          "system": "Windows",
+          "version": "10.0.26200"
+        },
+        "requested_accelerator": "cuda",
+        "run_id": "run-20261223T022418Z-d9fe014e",
+        "sample_interval_ms": 100,
+        "timestamp_utc": "2026-12-23T02:24:18.800231+00:00"
+      },
+      "run_id": "occupancy_3584-P0-run-20261223T022418Z-d9fe014e",
+      "runtime": {
+        "backend_mode": "live",
+        "backend_name": "llama-cpp-python",
+        "binding_version": "0.3.31",
+        "chat_template": "qwen3-chatml",
+        "effective_accelerator": "cuda",
+        "effective_n_batch": 256,
+        "effective_n_ctx": 4096,
+        "effective_n_gpu_layers": -1,
+        "effective_n_ubatch": 128,
+        "gpu_offload_confirmed": true,
+        "kv_cache_theoretical_bytes": 603979776,
+        "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+        "load_ms": 2661.933,
+        "logits_all": false,
+        "model_id": "Qwen3-4B-Instruct-2507",
+        "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+        "n_threads": 10,
+        "quantization": "Q4_K_M",
+        "requested_accelerator": "cuda",
+        "requested_n_batch": 256,
+        "requested_n_ctx": 4096,
+        "requested_n_gpu_layers": -1,
+        "requested_n_ubatch": 128,
+        "warnings": []
+      },
+      "series": "occupancy_3584",
+      "trace_path": "results/phase1/traces/bench-occupancy_3584-P0-run-20261223T022418Z-d9fe014e.jsonl",
+      "warm_count": 0,
+      "warm_max_ms": null,
+      "warm_median_ms": null
+    }
+  ],
+  "warm_leak_20": {
+    "all_valid": true,
+    "backend_mode": "live",
+    "failure_mode": null,
+    "first_request_ms": 3886.879,
+    "memory_summary": {
+      "baseline_dedicated_vram_bytes": 4151312384,
+      "baseline_swap_used_bytes": 2894643200,
+      "collector": "psutil",
+      "dedicated_vram_delta_estimate_bytes": 3325034496,
+      "high_water_rss_bytes": 3221770240,
+      "peak_dedicated_vram_bytes": 7476346880,
+      "peak_process_rss_bytes": 3228049408,
+      "peak_swap_used_bytes": 2920308736,
+      "sample_count": 843,
+      "stage_snapshots": {
+        "post_close": {
+          "dedicated_vram_used_bytes": 4276092928,
+          "rss_bytes": 622866432,
+          "swap_used_bytes": 2856665088
+        },
+        "post_fresh_process_first_0": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3183276032,
+          "swap_used_bytes": 2894503936
+        },
+        "post_load": {
+          "dedicated_vram_used_bytes": 7423918080,
+          "rss_bytes": 2900107264,
+          "swap_used_bytes": 2894503936
+        },
+        "post_warm_1": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3219525632,
+          "swap_used_bytes": 2894503936
+        },
+        "post_warm_10": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196444672,
+          "swap_used_bytes": 2909052928
+        },
+        "post_warm_11": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3204448256,
+          "swap_used_bytes": 2909048832
+        },
+        "post_warm_12": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3211988992,
+          "swap_used_bytes": 2902945792
+        },
+        "post_warm_13": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3192979456,
+          "swap_used_bytes": 2902941696
+        },
+        "post_warm_14": {
+          "dedicated_vram_used_bytes": 7476346880,
+          "rss_bytes": 3196911616,
+          "swap_used_bytes": 2899591168
+        },
+        "post_warm_15": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196735488,
+          "swap_used_bytes": 2897432576
+        },
+        "post_warm_16": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3200663552,
+          "swap_used_bytes": 2896248832
+        },
+        "post_warm_17": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196903424,
+          "swap_used_bytes": 2856804352
+        },
+        "post_warm_18": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3195445248,
+          "swap_used_bytes": 2856804352
+        },
+        "post_warm_19": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3227504640,
+          "swap_used_bytes": 2856796160
+        },
+        "post_warm_2": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3191304192,
+          "swap_used_bytes": 2894503936
+        },
+        "post_warm_20": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3199246336,
+          "swap_used_bytes": 2856665088
+        },
+        "post_warm_3": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3193368576,
+          "swap_used_bytes": 2894503936
+        },
+        "post_warm_4": {
+          "dedicated_vram_used_bytes": 7474249728,
+          "rss_bytes": 3193597952,
+          "swap_used_bytes": 2894503936
+        },
+        "post_warm_5": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3195002880,
+          "swap_used_bytes": 2893938688
+        },
+        "post_warm_6": {
+          "dedicated_vram_used_bytes": 7475298304,
+          "rss_bytes": 3190669312,
+          "swap_used_bytes": 2920177664
+        },
+        "post_warm_7": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3202695168,
+          "swap_used_bytes": 2920177664
+        },
+        "post_warm_8": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3192430592,
+          "swap_used_bytes": 2914942976
+        },
+        "post_warm_9": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3226492928,
+          "swap_used_bytes": 2909052928
+        },
+        "pre_close": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3207901184,
+          "swap_used_bytes": 2856665088
+        },
+        "pre_fresh_process_first_0": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 2870358016,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_load": {
+          "dedicated_vram_used_bytes": 4151312384,
+          "rss_bytes": 27127808,
+          "swap_used_bytes": 2894643200
+        },
+        "pre_warm_1": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3183255552,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_warm_10": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3227017216,
+          "swap_used_bytes": 2909052928
+        },
+        "pre_warm_11": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196334080,
+          "swap_used_bytes": 2909052928
+        },
+        "pre_warm_12": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3197669376,
+          "swap_used_bytes": 2909048832
+        },
+        "pre_warm_13": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3223425024,
+          "swap_used_bytes": 2902945792
+        },
+        "pre_warm_14": {
+          "dedicated_vram_used_bytes": 7476346880,
+          "rss_bytes": 3195072512,
+          "swap_used_bytes": 2902941696
+        },
+        "pre_warm_15": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196928000,
+          "swap_used_bytes": 2899591168
+        },
+        "pre_warm_16": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3196735488,
+          "swap_used_bytes": 2897432576
+        },
+        "pre_warm_17": {
+          "dedicated_vram_used_bytes": 7476346880,
+          "rss_bytes": 3205464064,
+          "swap_used_bytes": 2896248832
+        },
+        "pre_warm_18": {
+          "dedicated_vram_used_bytes": 7476346880,
+          "rss_bytes": 3208593408,
+          "swap_used_bytes": 2856804352
+        },
+        "pre_warm_19": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3195432960,
+          "swap_used_bytes": 2856804352
+        },
+        "pre_warm_2": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3219668992,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_warm_20": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3195224064,
+          "swap_used_bytes": 2856796160
+        },
+        "pre_warm_3": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3189215232,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_warm_4": {
+          "dedicated_vram_used_bytes": 7474249728,
+          "rss_bytes": 3195428864,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_warm_5": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3226181632,
+          "swap_used_bytes": 2894503936
+        },
+        "pre_warm_6": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3194064896,
+          "swap_used_bytes": 2893938688
+        },
+        "pre_warm_7": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3190685696,
+          "swap_used_bytes": 2920177664
+        },
+        "pre_warm_8": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3217821696,
+          "swap_used_bytes": 2920177664
+        },
+        "pre_warm_9": {
+          "dedicated_vram_used_bytes": null,
+          "rss_bytes": 3224506368,
+          "swap_used_bytes": 2914942976
+        }
+      },
+      "swap_growth_bytes": 25665536,
+      "wddm_attribution_caveat": true
+    },
+    "profile_id": "P0",
+    "prompt_digest": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+    "prompt_tokens": 1506,
+    "question": "What does the proposed default cost?",
+    "reproducibility": {
+      "commit": "uncommitted",
+      "dependencies": {
+        "llama-cpp-python": "0.3.31",
+        "numpy": "2.4.6",
+        "psutil": "7.2.2",
+        "pytest": "9.2.0"
+      },
+      "platform": {
+        "machine": "AMD64",
+        "python_version": "3.11.4",
+        "release": "10",
+        "system": "Windows",
+        "version": "10.0.26200"
+      },
+      "requested_accelerator": "cuda",
+      "run_id": "run-20261223T022435Z-03daabb6",
+      "sample_interval_ms": 100,
+      "timestamp_utc": "2026-12-23T02:24:35.934255+00:00"
+    },
+    "run_id": "warm_leak_20-P0-run-20261223T022435Z-03daabb6",
+    "runtime": {
+      "backend_mode": "live",
+      "backend_name": "llama-cpp-python",
+      "binding_version": "0.3.31",
+      "chat_template": "qwen3-chatml",
+      "effective_accelerator": "cuda",
+      "effective_n_batch": 256,
+      "effective_n_ctx": 4096,
+      "effective_n_gpu_layers": -1,
+      "effective_n_ubatch": 128,
+      "gpu_offload_confirmed": true,
+      "kv_cache_theoretical_bytes": 603979776,
+      "llama_cpp_build_info": "CUDA : ARCHS = 750,800,860,890,900 | FORCE_MMQ = 1 | USE_GRAPHS = 1 | PEER_MAX_BATCH_SIZE = 128 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+      "load_ms": 2650.415,
+      "logits_all": false,
+      "model_id": "Qwen3-4B-Instruct-2507",
+      "model_path": "C:\\Users\\Ripof\\OneDrive\\Desktop\\Locally\\models\\Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "model_sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "n_threads": 10,
+      "quantization": "Q4_K_M",
+      "requested_accelerator": "cuda",
+      "requested_n_batch": 256,
+      "requested_n_ctx": 4096,
+      "requested_n_gpu_layers": -1,
+      "requested_n_ubatch": 128,
+      "warnings": []
+    },
+    "series": "warm_leak_20",
+    "trace_path": "results/phase1/traces/bench-warm_leak_20-P0-run-20261223T022435Z-03daabb6.jsonl",
+    "warm_count": 20,
+    "warm_max_ms": 4891.342,
+    "warm_median_ms": 4329.592
+  },
+  "warm_leak_20_rss_series_mib": [
+    3039.66,
+    3072.52,
+    3043.55,
+    3045.77,
+    3038.93,
+    3040.98,
+    3042.81,
+    3044.6,
+    3046.67,
+    3048.44,
+    3041.61,
+    3043.37,
+    3045.18,
+    3046.93,
+    3068.27,
+    3050.51,
+    3043.76,
+    3067.39,
+    3047.27,
+    3049.16
+  ],
+  "warm_leak_20_vram_series_mib": [
+    7128.0,
+    7128.0,
+    7128.0,
+    7128.0,
+    7129.0,
+    7129.0,
+    7129.0,
+    7129.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0,
+    7130.0
+  ]
+}

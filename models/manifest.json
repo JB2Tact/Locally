@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "approved_models": [
+    {
+      "model_id": "Qwen3-4B-Instruct-2507",
+      "filename": "Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+      "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507",
+      "gguf_source": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF",
+      "revision": "unsloth/Qwen3-4B-Instruct-2507-GGUF (verified local SHA-256)",
+      "license": "apache-2.0",
+      "quantization": "Q4_K_M",
+      "file_size": 2497281120,
+      "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "chat_template": "qwen3-chatml",
+      "architecture": {
+        "family": "qwen3",
+        "n_layers": 36,
+        "n_kv_heads": 8,
+        "head_dim": 128,
+        "kv_cache_dtype_bytes": 2
+      },
+      "notes": "Approved local Qwen3-4B-Instruct-2507 Q4_K_M GGUF from unsloth/Qwen3-4B-Instruct-2507-GGUF. Use this exact file digest across Windows and macOS."
+    }
+  ]
+}

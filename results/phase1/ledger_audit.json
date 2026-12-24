@@ -1,0 +1,77 @@
+{
+  "breakdown_by_series_profile_phase": {
+    "occupancy_2048|P0|fresh_process_first": 1,
+    "occupancy_3584|P0|fresh_process_first": 1,
+    "occupancy_512|P0|fresh_process_first": 1,
+    "sweep|P0|fresh_process_first": 1,
+    "sweep|P0|warm": 5,
+    "sweep|P1|fresh_process_first": 1,
+    "sweep|P1|warm": 5,
+    "sweep|P2|fresh_process_first": 1,
+    "sweep|P2|warm": 5,
+    "sweep|P3|fresh_process_first": 1,
+    "sweep|P3|warm": 5,
+    "sweep|P4|fresh_process_first": 1,
+    "sweep|P4|warm": 5,
+    "sweep|P5|fresh_process_first": 1,
+    "sweep|P5|warm": 5,
+    "warm_leak_20|P0|fresh_process_first": 1,
+    "warm_leak_20|P0|warm": 20
+  },
+  "original_af_fixture": {
+    "count": 6,
+    "path": "fixtures/decisions.jsonl",
+    "sha256": "233b1e791306d452ac4bb81e389793ad5ca274adca95eacd0385c8c99a7c1f15"
+  },
+  "prompt_cache_reused_counts": {
+    "false": 60
+  },
+  "prompt_digests_by_series": [
+    {
+      "prompt_sha256": "071a1a492c3aec4633d7ed22e170ac66fb73a9bb1e76c95e98028a28979e5d67",
+      "prompt_tokens": 2052,
+      "row_count": 1,
+      "series": "occupancy_2048"
+    },
+    {
+      "prompt_sha256": "04a2febfa290f41922b6a16ec995d451cd502e5adeeb417e648c2a7825a5b7ea",
+      "prompt_tokens": 3586,
+      "row_count": 1,
+      "series": "occupancy_3584"
+    },
+    {
+      "prompt_sha256": "861a8dfb6463908100d95d1991369d25b88c20d99b4fca68bd3926e8587434ae",
+      "prompt_tokens": 518,
+      "row_count": 1,
+      "series": "occupancy_512"
+    },
+    {
+      "prompt_sha256": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "row_count": 36,
+      "series": "sweep"
+    },
+    {
+      "prompt_sha256": "8ec0127806337576e785f5fe6c4a929755933bae6f95888ccbcc3defa1e4d3d6",
+      "prompt_tokens": 1506,
+      "row_count": 21,
+      "series": "warm_leak_20"
+    }
+  ],
+  "runs_jsonl_total_rows": 60,
+  "unique_run_trial_pairs": 60,
+  "unseen_60_fixture": {
+    "categories": {
+      "clarify_group": 10,
+      "clarify_metric": 10,
+      "product_gross": 10,
+      "product_net": 10,
+      "region_gross": 10,
+      "region_net": 10
+    },
+    "count": 60,
+    "path": "fixtures/decisions_unseen_60.jsonl",
+    "sha256": "ad00749b108528e71ed2f9d895232ff4f83e9188ad2c3e5c32680a04847beccb",
+    "status": "SEALED_PENDING_AKIL_THRESHOLD"
+  }
+}

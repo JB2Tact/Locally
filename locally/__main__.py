@@ -1,0 +1,219 @@
+"""CLI entry point for `python -m locally {doctor|probe|bench}`."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Sequence
+
+from locally.bench import (
+    execute_single_profile_in_process,
+    run_bench,
+    run_doctor,
+    run_probe,
+)
+from locally.config import load_bench_matrix, load_config
+from locally.errors import ConfigError, LocallyError
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m locally",
+        description="Locally Core Phase 1 — offline inference and memory baseline CLI.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_doc = sub.add_parser("doctor", help="Inspect host, offline assets, and accelerator readiness.")
+    p_doc.add_argument("--config", required=True, help="Path to TOML config (e.g. configs/local.toml)")
+
+    p_probe = sub.add_parser("probe", help="Run the A–F decision suite against the configured model.")
+    p_probe.add_argument("--config", required=True, help="Path to TOML config")
+    p_probe.add_argument("--suite", required=True, help="Path to JSONL decision suite (e.g. fixtures/decisions.jsonl)")
+    p_probe.add_argument("--no-trace", action="store_true", help="Do not write resource trace file")
+
+    p_bench = sub.add_parser("bench", help="Run the Phase 1 Day 3 benchmark matrix.")
+    p_bench.add_argument("--config", required=True, help="Path to TOML config")
+    p_bench.add_argument("--matrix", required=True, help="Path to benchmark matrix TOML (e.g. configs/phase1.toml)")
+    p_bench.add_argument("--profiles", nargs="*", help="Optional subset of profile IDs (e.g. P0 P1)")
+    p_bench.add_argument("--in-process", action="store_true", help="Run profiles in-process instead of fresh subprocesses")
+    p_bench.add_argument("--include-occupancy", action="store_true", help="Run 512/2048/3584 token occupancy checks")
+    p_bench.add_argument("--include-leak-check", action="store_true", help="Run 20-request warm residency check")
+
+    # Phase 2 Condition D: zero-model replay of an explicitly selected verified skill revision.
+    p_rep = sub.add_parser(
+        "replay",
+        help="Replay a verified saved skill revision on a local CSV with zero model calls.",
+    )
+    p_rep.add_argument("--db", required=True, help="Path to SQLite store database")
+    p_rep.add_argument("--workspace", required=True, help="Workspace ID")
+    p_rep.add_argument("--workspace-root", required=True, help="Approved local input directory")
+    p_rep.add_argument("--output-root", required=True, help="Approved local output directory")
+    p_rep.add_argument("--skill", required=True, help="Skill ID")
+    p_rep.add_argument("--revision", type=int, required=True, help="Verified skill revision number")
+    p_rep.add_argument("--input", required=True, help="Path to local input CSV snapshot")
+    p_rep.add_argument("--request-key", required=True, help="Idempotent request key")
+    p_rep.add_argument("--goal", default=None, help="Optional user goal for conflict detection")
+
+    p_sim = sub.add_parser(
+        "phase2-sim",
+        help="Run the repeatable Phase 2 simulated A/B/C/D, queue-scaling, and T13 stress suite.",
+    )
+    p_sim.add_argument(
+        "--results-dir",
+        default="results/phase2",
+        help="Output directory for Phase 2 simulated artifacts (default: results/phase2)",
+    )
+
+    p_live = sub.add_parser(
+        "phase2-live",
+        help="Run the live RTX 3060 Phase 2 A/B/C/D comparison and P1/P0 queue scaling sweep.",
+    )
+    p_live.add_argument(
+        "--results-dir",
+        default="results/phase2",
+        help="Output directory for Phase 2 live artifacts (default: results/phase2)",
+    )
+
+    # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
+    p_one = sub.add_parser("_bench-profile", help=argparse.SUPPRESS)
+    p_one.add_argument("--config", required=True)
+    p_one.add_argument("--matrix", required=True)
+    p_one.add_argument("--profile", required=True)
+    p_one.add_argument("--target-tokens", type=int, required=True)
+    p_one.add_argument("--first-requests", type=int, required=True)
+    p_one.add_argument("--warm-requests", type=int, required=True)
+    p_one.add_argument("--series", default="sweep")
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    try:
+        if args.command == "replay":
+            from locally.controller import replay_verified_skill
+            from locally.store import LocallyStore
+
+            out_root = Path(args.output_root).resolve()
+            store = LocallyStore(Path(args.db))
+            reconciled = store.reconcile_on_startup(quarantine_root=out_root / "quarantine")
+            outcome = replay_verified_skill(
+                store=store,
+                workspace_id=args.workspace,
+                skill_id=args.skill,
+                revision=args.revision,
+                input_path=Path(args.input),
+                workspace_root=Path(args.workspace_root),
+                output_root=out_root,
+                request_key=args.request_key,
+                goal=args.goal,
+            )
+            payload = {
+                "run_id": outcome.run_id,
+                "status": outcome.status,
+                "reason": outcome.reason,
+                "model_calls": outcome.model_calls,
+                "published_path": str(outcome.published_path) if outcome.published_path else None,
+                "receipt_path": str(outcome.receipt_path) if outcome.receipt_path else None,
+                "receipt": outcome.receipt,
+                "reconciled_on_startup": {
+                    "completed_from_published": list(reconciled.completed_from_published),
+                    "completed_from_staged": list(reconciled.completed_from_staged),
+                    "quarantined": list(reconciled.quarantined),
+                },
+            }
+            print(json.dumps(payload, indent=2, sort_keys=True))
+            return 0 if outcome.status == "completed" else 1
+
+        if args.command == "phase2-sim":
+            from locally.phase2_eval import run_phase2_simulated_suite
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase2_simulated_suite(
+                project_root=project_root,
+                results_dir=Path(args.results_dir),
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "phase2-live":
+            from locally.phase2_live import run_phase2_live_experiment
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase2_live_experiment(
+                project_root=project_root,
+                results_dir=Path(args.results_dir),
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+
+        config = load_config(args.config)
+
+        if args.command == "doctor":
+            report, code = run_doctor(config)
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return code
+
+        if args.command == "probe":
+            report, code = run_probe(config, args.suite, write_trace=not args.no_trace)
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return code
+
+        if args.command == "bench":
+            profiles_filter = set(args.profiles) if args.profiles else None
+            report, code = run_bench(
+                config,
+                args.matrix,
+                spawn_fresh_process=not args.in_process,
+                profiles_filter=profiles_filter,
+                include_occupancy=args.include_occupancy,
+                include_leak_check=args.include_leak_check,
+            )
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return code
+
+        if args.command == "_bench-profile":
+            matrix = load_bench_matrix(args.matrix, project_root=config.project_root)
+            prof = next((p for p in matrix.profiles if p.id == args.profile), None)
+            if prof is None:
+                raise ConfigError(f"Profile {args.profile!r} not found in {args.matrix}.")
+            summary = execute_single_profile_in_process(
+                config,
+                prof,
+                target_prompt_tokens=args.target_tokens,
+                first_requests=args.first_requests,
+                warm_requests=args.warm_requests,
+                max_swap_growth_bytes=matrix.max_swap_growth_bytes,
+                series_name=args.series,
+            )
+            print(json.dumps(summary, sort_keys=True))
+            return 0 if not summary.get("failure_mode") else 1
+
+        raise ConfigError(f"Unknown command: {args.command}")
+    except LocallyError as exc:
+        err_payload = {
+            "status": "error",
+            "error_kind": exc.error_kind,
+            "exit_code": exc.exit_code,
+            "message": exc.message,
+            "details": exc.details,
+        }
+        print(json.dumps(err_payload, indent=2, sort_keys=True), file=sys.stderr)
+        return exc.exit_code
+    except Exception as exc:
+        err_payload = {
+            "status": "error",
+            "error_kind": "unexpected_exception",
+            "exit_code": 1,
+            "message": str(exc),
+        }
+        print(json.dumps(err_payload, indent=2, sort_keys=True), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
