@@ -153,6 +153,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_p4s.add_argument("--soak-tasks", type=int, default=100, help="Total tasks for soak test (default: 100)")
     p_p4s.add_argument("--max-queue-wait-ms", type=float, default=60000.0, help="Stop condition for queue wait in ms")
 
+    p_net = sub.add_parser(
+        "network-audit",
+        help="Run a command under macOS Darwin Seatbelt (deny network*) + lsof process-tree socket polling.",
+    )
+    p_net.add_argument(
+        "--poll-interval-ms",
+        type=int,
+        default=100,
+        help="lsof polling interval in ms (default: 100)",
+    )
+    p_net.add_argument(
+        "target_cmd",
+        nargs=argparse.REMAINDER,
+        help="Command to audit after '--' (e.g. -- .venv/bin/python -m locally doctor --config configs/local.mac.toml)",
+    )
+
     # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
     p_one = sub.add_parser("_bench-profile", help=argparse.SUPPRESS)
     p_one.add_argument("--config", required=True)
@@ -264,6 +280,22 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0 if not summary.get("stopped_early") else 1
+
+        if args.command == "network-audit":
+            from locally.network_audit import run_macos_network_audit
+
+            cmd = list(args.target_cmd)
+            if cmd and cmd[0] == "--":
+                cmd = cmd[1:]
+            if not cmd:
+                raise ConfigError("network-audit requires a target command after '--'.")
+            report = run_macos_network_audit(
+                command=cmd,
+                cwd=Path.cwd().resolve(),
+                poll_interval_ms=args.poll_interval_ms,
+            )
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return 0 if report.get("status") == "pass" else 1
 
         config = load_config(args.config)
 
