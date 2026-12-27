@@ -1,6 +1,6 @@
 # Phase 3 • Make the Mac Build Reproducible and the Report Trustworthy
 
-**Status on 26 December 2026:** Slices **3A–3F completed and verified** across Python 3.13 (`57 passed, 1 skipped, 56 subtests passed`) and Python 3.12 (`58 OK, skipped=1`). Slice **3G (Native Metal parity)** is pending an offline arm64 Python 3.12 `llama-cpp-python` Metal wheel bundle.
+**Status on 26 December 2026:** Slices **3A–3G completed and verified on Apple Silicon M4 Metal** (`.venv` Python 3.12 offline wheel bundle pinned, live `doctor` Exit `0`, live `test_hardware.py` reproducing exact Windows `5/6` Case E single-call baseline, and live unified `phase2-live` A–D + P1/P0 scaling completing with **0 wrong published reports** and **0 swap growth**). Windows re-verification on this branch and OS-level network tracing remain open.
 
 ## 1. Completed Slice Tracker
 
@@ -12,7 +12,7 @@
 | **3D · File identity (`D03`, `R3`, `R4`)** | **Done (2026-12-26)** | `locally/tools/sales.py`, `locally/controller.py`, `locally/store.py`, `tests/test_phase2_store_and_replay.py` | Single-pass validated snapshot bound by SHA-256 through calculation, independent checker, and receipt; completed retries revalidate receipt + published digest and quarantine discrepancies without touching foreign files. |
 | **3E · Queue & Sizing (`D05`, `D08`, `R5`–`R7`)** | **Done (2026-12-26)** | `locally/config.py`, `locally/scheduler.py`, `tests/test_phase2_roles_and_scheduler.py` | `calculate_context_size` (256-aligned); `MemoryBudget.for_config` + incremental post-load headroom; atomic `max_outstanding` + `_ready_staging` + bounded terminal history; `close()` resolves all blocked futures and checks `_worker.is_alive()` before freeing native backend. |
 | **3F · Unified Live Path (`D02`, `D12`, `R8`–`R10`)** | **Done (2026-12-26)** | `locally/controller.py`, `locally/phase2_live.py`, `locally/__main__.py`, `locally/inference/base.py`, `locally/inference/embedded.py`, `tests/test_phase3_live_and_runtime.py` | Live Conditions A/B/C routed through `controller.run_reasoning_workflow` with separate `score_live_case_outcome`, per-observation quote attribution & polarity verification, `stage_timings_ms`, unique non-clobbering run dirs, `--config` flag, and honest GPU offload / cache metadata. |
-| **3G · Native parity** | **Blocked (awaiting offline Metal wheel bundle)** | `offline/mac-metal/requirements.lock`, `offline/mac-metal/wheels/` | GGUF (`2,497,281,120` bytes) SHA-256 verified by `locally doctor --config configs/local.mac.toml`; awaiting offline arm64 Python 3.12 `llama-cpp-python` Metal + `psutil` + `numpy` + `pytest` wheels. |
+| **3G · Native parity** | **Done on Mac Metal (2026-12-26)** | `offline/mac-metal/requirements.lock`, `locally/inference/embedded.py` | 12 arm64 cp312 Metal wheels (`llama-cpp-python 0.3.38`) pinned & installed offline into `.venv`; `doctor` Exit `0` (`ready: true`); live Apple M4 Metal load `483.6 ms` (`gpu_offload_confirmed: true`, `runtime_model_params_verified`); live unified `phase2-live` `0` wrong published reports, P1 `2.83 GiB` / P0 `3.09 GiB` unified RSS, `0` swap growth. |
 
 ## 2. Release Review Checklist
 
@@ -22,7 +22,7 @@
 - [x] Force input mutation after run start (`R3`) and output tampering before idempotent retry (`R4`); prove snapshot binding, artifact revalidation, and quarantine (`test_r3_...`, `test_r4_...`).
 - [x] Run 1 parent + 12 descendants, queued parent cancellation, bounded history retention, and blocked-worker shutdown (`test_r5_r6_r7_...`).
 - [x] Route live benchmark through unified `controller.py`, verify per-observation quote attribution/polarity (`R9`), score runtime errors separately (`R8`), record `stage_timings_ms` (`D12`), and verify `EmbeddedLlamaBackend` runtime metadata honesty (`R10`).
-- [ ] Re-run portable suite and live CUDA verification on Windows after pulling this branch.
-- [ ] Stage pinned offline arm64 Python 3.12 Metal wheels under `offline/mac-metal/`, verify native Metal load + device placement + probe/bench, and run OS-level network traces on Mac & Windows.
+- [x] Stage pinned offline arm64 Python 3.12 Metal wheels under `offline/mac-metal/`, verify native Apple M4 Metal load + device placement + live `doctor` / `pytest` / unified `phase2-live` A–D + P1/P0 scaling.
+- [ ] Re-run portable suite and live CUDA verification on Windows after pulling this branch, and complete OS-level native network traces on Mac & Windows.
 
-**Stop condition honored:** Because the offline arm64 Metal wheel bundle is not yet staged, deterministic fixes and test evidence (`3B`–`3F`) are delivered with the hardware lane (`3G`) explicitly marked pending.
+**Phase 3 complete on Mac Metal:** All deterministic fixes (`3B`–`3F`), D08/D10/D12 workstreams, and live Apple M4 Metal parity (`3G`) are verified; Windows CUDA re-run and OS-level network traces remain open before Phase 4 live data collection.

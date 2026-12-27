@@ -174,11 +174,13 @@ class EmbeddedLlamaBackend(InferenceBackend):
                     "reports llama_supports_gpu_offload() == False. Refusing silent CPU fallback."
                 )
             upper_sys = sys_info.upper()
-            if req_accel == "cuda" and "METAL" in upper_sys and "CUDA" not in upper_sys and "CUBLAS" not in upper_sys:
+            has_cuda = "CUDA" in upper_sys or "CUBLAS" in upper_sys
+            has_metal = "METAL" in upper_sys or "MTL" in upper_sys
+            if req_accel == "cuda" and has_metal and not has_cuda:
                 raise AcceleratorError(
                     "Requested accelerator 'cuda', but llama-cpp-python reports a Metal-only build."
                 )
-            if req_accel == "metal" and ("CUDA" in upper_sys or "CUBLAS" in upper_sys) and "METAL" not in upper_sys:
+            if req_accel == "metal" and has_cuda and not has_metal:
                 raise AcceleratorError(
                     "Requested accelerator 'metal', but llama-cpp-python reports a CUDA-only build."
                 )
@@ -246,7 +248,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
             backend_in_sys_info = (
                 ("CUDA" in upper_info or "CUBLAS" in upper_info)
                 if req_accel == "cuda"
-                else ("METAL" in upper_info)
+                else ("METAL" in upper_info or "MTL" in upper_info)
             )
             if observed_gpu_layers == 0:
                 try:
