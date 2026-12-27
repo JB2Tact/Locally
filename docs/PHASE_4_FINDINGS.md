@@ -83,9 +83,9 @@ This document independently verifies all seven Step 5 engineering issues from so
 
 ---
 
-## 4. Open Decisions Requiring Akil Kanwar's Approval
+## 4. Decision Disposition (Updated 2026-12-27 per Akil Kanwar's Approval)
 
-1. **Windows memory allocation policy (`use_mmap`):** Expose `use_mmap: bool` in `ModelConfig` (`false` in `configs/local.toml` -> `4.38 GB` P0 / `4.08 GB` P1 synchronized `WS + VRAM`, `0` swap; `true` in `configs/local.mac.toml` -> `3.07 GiB` unified).
-2. **Untrusted omission-fill provenance:** Decide whether untrusted notes may auto-fill omitted fields without user confirmation, or require human confirmation whenever an omitted rule field originates solely from an untrusted observation.
-3. **Scheduler headroom & dynamic context sizing (#1–#3):** Confirm keeping fixed `n_ctx` and static `MemoryBudget` for Phase 4, and whether to add an explicit live `headroom_provider` in Phase 5.
-4. **Windows OS-level network trace:** Run the 60-second elevated `logman` ETW capture (`Microsoft-Windows-TCPIP` + `Microsoft-Windows-DNS-Client` + loopback positive control) to close the final Windows network gate.
+1. **Windows memory allocation policy (`D15`, IMPLEMENTED):** Exposed `ModelConfig.use_mmap` and propagated into `EmbeddedLlamaBackend`. Matched 4-way P0/P1 CUDA benchmark proved genuine physical RAM savings (`+1.44 GB` P0 / `+1.95 GB` P1 system `\Memory\Available Bytes`, `4.33 GB` P0 / `4.03 GB` P1 synchronized `WS + VRAM`, `0.00 MB` swap, `23–26%` faster load, identical TTFT/tok/s and `12/12` accuracy). Finalized `use_mmap = false` in `configs/local.toml`, `use_mmap = true` in `configs/local.mac.toml`, and preserved `configs/local.win-mmap-baseline.toml`.
+2. **Untrusted observation confirmation policy (`D14`, IMPLEMENTED):** Enforced deterministically in `locally/controller.py` (`UserConfirmation`, `needs_confirmation`, `require_untrusted_confirmation=True` default) with 9 failing-first tests in `tests/test_untrusted_observation_policy.py` and versioned Phase 4 scoring (`phase4_v1_frozen` vs `phase4_v2_untrusted_confirm`).
+3. **Scheduler dynamic sizing & live `headroom_provider` (`D16`, DEFERRED TO PHASE 5):** Kept `dynamic_ctx_sizing=False` and static `MemoryBudget` for Phase 4 without removing experimental helpers. Limitations documented above and full Phase 5 Milestone 5.1 architecture proposed in [PHASE_5_ARCHITECTURE_PROPOSAL.md](PHASE_5_ARCHITECTURE_PROPOSAL.md).
+4. **Remaining operational action:** Run the 60-second elevated Windows `logman` ETW network trace (`Microsoft-Windows-TCPIP` + `Microsoft-Windows-DNS-Client` + loopback positive control) and re-run portable pytest/unittest on macOS.
