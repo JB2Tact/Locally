@@ -427,6 +427,88 @@ class LocallyStore:
             created_at=r["created_at"],
         )
 
+    @staticmethod
+    def _verify_observations_exist_in_tx(
+        conn: sqlite3.Connection,
+        *,
+        workspace_id: str,
+        source_digest: str,
+        evidence_ids: Sequence[str],
+    ) -> list[str]:
+        if not source_digest or not source_digest.strip():
+            raise StoreStateError("source_digest is required for skill evidence verification.")
+        if not evidence_ids:
+            raise StoreStateError("At least one evidence_id is required for a skill draft.")
+        cleaned_ids: list[str] = []
+        seen: set[str] = set()
+        for raw_id in evidence_ids:
+            eid = str(raw_id).strip()
+            if not eid or eid in seen:
+                raise StoreStateError(f"Invalid or duplicate evidence_id: {raw_id!r}")
+            seen.add(eid)
+            cleaned_ids.append(eid)
+
+        placeholders = ",".join("?" for _ in cleaned_ids)
+        rows = conn.execute(
+            f"""
+            SELECT obs_id FROM observations
+            WHERE workspace_id = ? AND source_digest = ? AND obs_id IN ({placeholders})
+            """,
+            (workspace_id, source_digest, *cleaned_ids),
+        ).fetchall()
+        found = {str(r["obs_id"]) for r in rows}
+        missing = [eid for eid in cleaned_ids if eid not in found]
+        if missing:
+            raise StoreStateError(
+                f"Evidence observation record(s) not found in workspace {workspace_id!r} "
+                f"for source_digest {source_digest!r}: {missing}."
+            )
+        return cleaned_ids
+
+    @staticmethod
+    def _verify_completed_practice_run_in_tx(
+        conn: sqlite3.Connection,
+        *,
+        workspace_id: str,
+        skill_id: str,
+        revision: int,
+        practice_digest: str,
+        practice_receipt_id: str,
+        practice_output_digest: str | None = None,
+    ) -> None:
+        if not practice_digest or not practice_receipt_id:
+            raise StoreStateError("practice_digest and practice_receipt_id are required.")
+        run_row = conn.execute(
+            "SELECT * FROM runs WHERE run_id = ? AND workspace_id = ?",
+            (practice_receipt_id, workspace_id),
+        ).fetchone()
+        if run_row is None:
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} not found in workspace {workspace_id!r}."
+            )
+        if run_row["status"] != "completed" or run_row["stage"] != "completed":
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} is not completed "
+                f"(status={run_row['status']!r}, stage={run_row['stage']!r})."
+            )
+        if run_row["skill_id"] != skill_id or int(run_row["skill_revision"] or -1) != revision:
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} belongs to "
+                f"{run_row['skill_id']}@{run_row['skill_revision']}, not {skill_id}@{revision}."
+            )
+        if run_row["input_digest"] != practice_digest:
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} input_digest does not match practice_digest."
+            )
+        if not run_row["output_digest"]:
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} is missing a verified output_digest."
+            )
+        if practice_output_digest is not None and run_row["output_digest"] != practice_output_digest:
+            raise StoreStateError(
+                f"Practice run {practice_receipt_id!r} output_digest mismatch."
+            )
+
     def create_draft_skill(
         self,
         *,
@@ -440,13 +522,19 @@ class LocallyStore:
         evidence_ids: Sequence[str],
         origin_label: str,
     ) -> SkillRevisionRecord:
-        if not evidence_ids:
-            raise StoreStateError("At least one evidence_id is required for a skill draft.")
+        if not origin_label or not origin_label.strip():
+            raise StoreStateError("origin_label is required for a skill draft.")
         now = _utc_now()
-        ev_json = json.dumps(list(evidence_ids))
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE;")
+            verified_ids = self._verify_observations_exist_in_tx(
+                conn,
+                workspace_id=workspace_id,
+                source_digest=source_digest,
+                evidence_ids=evidence_ids,
+            )
+            ev_json = json.dumps(verified_ids)
             row = conn.execute(
                 """
                 SELECT COALESCE(MAX(revision), 0) AS max_rev
@@ -475,7 +563,7 @@ class LocallyStore:
                     tool_version,
                     source_digest,
                     ev_json,
-                    origin_label,
+                    origin_label.strip(),
                     now,
                 ),
             )
@@ -500,12 +588,13 @@ class LocallyStore:
         revision: int,
         practice_digest: str,
         practice_receipt_id: str,
+        practice_output_digest: str | None = None,
     ) -> SkillRevisionRecord:
         conn = self._connect()
         try:
             conn.execute("BEGIN IMMEDIATE;")
             cur = conn.execute(
-                "SELECT state FROM skill_revisions WHERE workspace_id = ? AND skill_id = ? AND revision = ?",
+                "SELECT * FROM skill_revisions WHERE workspace_id = ? AND skill_id = ? AND revision = ?",
                 (workspace_id, skill_id, revision),
             ).fetchone()
             if cur is None:
@@ -514,6 +603,15 @@ class LocallyStore:
                 raise StoreStateError(
                     f"Only 'draft' revisions can enter 'practiced', got {cur['state']!r}."
                 )
+            self._verify_completed_practice_run_in_tx(
+                conn,
+                workspace_id=workspace_id,
+                skill_id=skill_id,
+                revision=revision,
+                practice_digest=practice_digest,
+                practice_receipt_id=practice_receipt_id,
+                practice_output_digest=practice_output_digest,
+            )
             conn.execute(
                 """
                 UPDATE skill_revisions
@@ -569,6 +667,20 @@ class LocallyStore:
                 )
             if not cur["practice_digest"] or not cur["practice_receipt_id"]:
                 raise StoreStateError("Cannot promote without verified practice digest and receipt.")
+            self._verify_observations_exist_in_tx(
+                conn,
+                workspace_id=workspace_id,
+                source_digest=cur["source_digest"],
+                evidence_ids=json.loads(cur["evidence_ids_json"]),
+            )
+            self._verify_completed_practice_run_in_tx(
+                conn,
+                workspace_id=workspace_id,
+                skill_id=skill_id,
+                revision=revision,
+                practice_digest=cur["practice_digest"],
+                practice_receipt_id=cur["practice_receipt_id"],
+            )
 
             active_row = conn.execute(
                 "SELECT * FROM active_skills WHERE workspace_id = ? AND skill_id = ?",
@@ -1120,15 +1232,107 @@ class LocallyStore:
         finally:
             conn.close()
 
-    def get_completed_receipt(self, run_id: str) -> dict[str, Any] | None:
-        """Readers use completed receipts only; prepared/failed/quarantined runs return None."""
+    def verify_completed_run_artifacts(
+        self,
+        run_id: str,
+        *,
+        expected_workspace_id: str | None = None,
+        expected_output_root: Path | None = None,
+    ) -> tuple[bool, dict[str, Any] | None, str]:
+        """Revalidate run state, ownership, receipt integrity, and published file SHA-256."""
         run = self.get_run(run_id)
-        if run is None or run.status != "completed" or run.stage != "completed" or not run.receipt_path:
-            return None
-        p = Path(run.receipt_path)
-        if not p.is_file():
-            return None
-        return json.loads(p.read_text(encoding="utf-8"))
+        if run is None:
+            return False, None, f"Run {run_id!r} not found."
+        if run.status != "completed" or run.stage != "completed":
+            return False, None, f"Run {run_id!r} is not completed (status={run.status!r}, stage={run.stage!r})."
+        if expected_workspace_id is not None and run.workspace_id != expected_workspace_id:
+            return False, None, f"Run workspace mismatch: expected {expected_workspace_id!r}, got {run.workspace_id!r}."
+        if not run.published_path or not run.receipt_path or not run.output_digest:
+            return False, None, f"Run {run_id!r} is missing published_path, receipt_path, or output_digest."
+
+        pub = Path(run.published_path)
+        rec = Path(run.receipt_path)
+
+        if pub.is_symlink() or rec.is_symlink():
+            return False, None, f"Symlink rejected for completed run artifacts of {run_id!r}."
+
+        if expected_output_root is not None:
+            expected_run_dir = (expected_output_root / "published" / run.run_id).resolve(strict=False)
+            pub_res = pub.resolve(strict=False)
+            rec_res = rec.resolve(strict=False)
+            if not pub_res.is_relative_to(expected_run_dir) or not rec_res.is_relative_to(expected_run_dir):
+                return (
+                    False,
+                    None,
+                    f"Completed artifact path outside run-owned directory {expected_run_dir}.",
+                )
+
+        if not pub.is_file():
+            return False, None, f"Published output file is missing: {pub}"
+        if _sha256_file(pub) != run.output_digest:
+            return False, None, f"Published output digest mismatch for {pub}."
+
+        if not rec.is_file():
+            return False, None, f"Receipt file is missing: {rec}"
+        try:
+            payload = json.loads(rec.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            return False, None, f"Receipt JSON is unreadable or damaged: {exc}"
+        if not isinstance(payload, dict):
+            return False, None, "Receipt JSON must be an object."
+
+        checks = (
+            ("run_id", run.run_id),
+            ("workspace_id", run.workspace_id),
+            ("request_key", run.request_key),
+            ("input_digest", run.input_digest),
+            ("output_digest", run.output_digest),
+            ("status", "completed"),
+            ("published_path", run.published_path),
+        )
+        for field, expected_val in checks:
+            if payload.get(field) != expected_val:
+                return (
+                    False,
+                    None,
+                    f"Receipt field {field!r} mismatch: expected {expected_val!r}, got {payload.get(field)!r}.",
+                )
+        return True, payload, "ok"
+
+    def quarantine_completed_integrity_violation(
+        self,
+        *,
+        run_id: str,
+        output_root: Path,
+        reason: str,
+    ) -> RunRecord:
+        """Quarantine an owned tampered published file without ever touching foreign files."""
+        run = self.get_run(run_id)
+        if run is None:
+            raise StoreStateError(f"Run {run_id!r} not found.")
+        expected_run_dir = (output_root / "published" / run.run_id).resolve(strict=False)
+        if run.published_path:
+            pub = Path(run.published_path)
+            if (
+                not pub.is_symlink()
+                and pub.is_file()
+                and pub.resolve(strict=False).is_relative_to(expected_run_dir)
+            ):
+                q_dir = output_root / "quarantine" / run.run_id
+                q_dir.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(pub), str(q_dir / pub.name))
+        return self.mark_run_outcome(
+            run_id=run_id,
+            status="rejected",
+            stage="integrity_violation",
+            reason=reason,
+            model_calls=run.model_calls,
+        )
+
+    def get_completed_receipt(self, run_id: str) -> dict[str, Any] | None:
+        """Readers use verified completed receipts only; tampered/missing/uncompleted runs return None."""
+        ok, payload, _ = self.verify_completed_run_artifacts(run_id)
+        return payload if ok else None
 
     # ------------------------------------------------------------------
     # Tasks table (bounded small records only)

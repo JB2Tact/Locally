@@ -68,12 +68,105 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_live = sub.add_parser(
         "phase2-live",
-        help="Run the live RTX 3060 Phase 2 A/B/C/D comparison and P1/P0 queue scaling sweep.",
+        help="Run the live Phase 2 A/B/C/D comparison and P1/P0 queue scaling sweep through controller.py.",
+    )
+    p_live.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path (defaults to platform hardware config: local.mac.toml on macOS, local.toml on Windows)",
     )
     p_live.add_argument(
         "--results-dir",
         default="results/phase2",
-        help="Output directory for Phase 2 live artifacts (default: results/phase2)",
+        help="Parent output directory; writes into a unique per-run subdirectory without clobbering existing baselines",
+    )
+
+    p_p4 = sub.add_parser(
+        "phase4-eval",
+        help="Run the frozen Phase 4 120-case A/B/C/C-select/D/E comparison harness through controller.py.",
+    )
+    p_p4.add_argument(
+        "--suite",
+        default="fixtures/phase4/cases_120.jsonl",
+        help="Path to frozen Phase 4 JSONL suite (default: fixtures/phase4/cases_120.jsonl)",
+    )
+    p_p4.add_argument(
+        "--mode",
+        choices=("live", "fake"),
+        default="live",
+        help="Execution mode: live local model or simulated FakeBackend",
+    )
+    p_p4.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path for live mode (defaults to platform hardware config)",
+    )
+    p_p4.add_argument(
+        "--results-dir",
+        default="results/phase4",
+        help="Parent output directory; always writes into a unique phase4-<run_id> subdirectory",
+    )
+    p_p4.add_argument(
+        "--arms",
+        nargs="+",
+        default=["A", "B", "C", "C-select", "D", "E"],
+        help="Subset of arms to evaluate (default: A B C C-select D E)",
+    )
+    p_p4.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional cap on number of suite cases (e.g. --limit 12 for a quick live smoke run)",
+    )
+
+    p_p4s = sub.add_parser(
+        "phase4-sched",
+        help="Run Phase 4 Section 3 scheduling, logical-role, soak, and alternating P0/P1 benchmarks.",
+    )
+    p_p4s.add_argument(
+        "--mode",
+        choices=("live", "fake"),
+        default="live",
+        help="Execution mode: live local model or simulated FakeBackend",
+    )
+    p_p4s.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path for live mode (defaults to platform hardware config)",
+    )
+    p_p4s.add_argument(
+        "--results-dir",
+        default="results/phase4",
+        help="Parent output directory; writes into a unique phase4-sched-<run_id> subdirectory",
+    )
+    p_p4s.add_argument(
+        "--experiments",
+        nargs="+",
+        default=["idle", "queue", "roles", "soak", "scale"],
+        choices=("idle", "queue", "roles", "soak", "scale"),
+        help="Subset of Section 3 experiments to run (default: idle queue roles soak scale)",
+    )
+    p_p4s.add_argument("--idle-rounds", type=int, default=3, help="Alternating P0/P1 rounds (default: 3)")
+    p_p4s.add_argument("--idle-warm-requests", type=int, default=3, help="Warm requests per idle session (default: 3)")
+    p_p4s.add_argument("--queue-total-tasks", type=int, default=10, help="Tasks per queue depth (default: 10)")
+    p_p4s.add_argument("--roles-total-tasks", type=int, default=10, help="Tasks per role count (default: 10)")
+    p_p4s.add_argument("--soak-tasks", type=int, default=100, help="Total tasks for soak test (default: 100)")
+    p_p4s.add_argument("--max-queue-wait-ms", type=float, default=60000.0, help="Stop condition for queue wait in ms")
+
+    p_net = sub.add_parser(
+        "network-audit",
+        help="Run a command under macOS Darwin Seatbelt (deny network*) + lsof process-tree socket polling.",
+    )
+    p_net.add_argument(
+        "--poll-interval-ms",
+        type=int,
+        default=100,
+        help="lsof polling interval in ms (default: 100)",
+    )
+    p_net.add_argument(
+        "target_cmd",
+        nargs=argparse.REMAINDER,
+        help="Command to audit after '--' (e.g. -- .venv/bin/python -m locally doctor --config configs/local.mac.toml)",
     )
 
     # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
@@ -147,9 +240,62 @@ def main(argv: Sequence[str] | None = None) -> int:
             summary = run_phase2_live_experiment(
                 project_root=project_root,
                 results_dir=Path(args.results_dir),
+                config_path=Path(args.config) if args.config else None,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0
+
+        if args.command == "phase4-eval":
+            from locally.phase4_eval import run_phase4_evaluation
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase4_evaluation(
+                project_root=project_root,
+                suite_path=Path(args.suite),
+                results_dir=Path(args.results_dir),
+                mode=args.mode,
+                config_path=Path(args.config) if args.config else None,
+                arms=tuple(args.arms),
+                limit=args.limit,
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "phase4-sched":
+            from locally.phase4_sched import StopConditions, run_phase4_scheduling_suite
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase4_scheduling_suite(
+                project_root=project_root,
+                results_dir=Path(args.results_dir),
+                mode=args.mode,
+                config_path=Path(args.config) if args.config else None,
+                experiments=tuple(args.experiments),
+                idle_rounds=args.idle_rounds,
+                idle_warm_requests=args.idle_warm_requests,
+                queue_total_tasks=args.queue_total_tasks,
+                roles_total_tasks=args.roles_total_tasks,
+                soak_tasks=args.soak_tasks,
+                stop_conditions=StopConditions(max_queue_wait_ms=args.max_queue_wait_ms),
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0 if not summary.get("stopped_early") else 1
+
+        if args.command == "network-audit":
+            from locally.network_audit import run_macos_network_audit
+
+            cmd = list(args.target_cmd)
+            if cmd and cmd[0] == "--":
+                cmd = cmd[1:]
+            if not cmd:
+                raise ConfigError("network-audit requires a target command after '--'.")
+            report = run_macos_network_audit(
+                command=cmd,
+                cwd=Path.cwd().resolve(),
+                poll_interval_ms=args.poll_interval_ms,
+            )
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return 0 if report.get("status") == "pass" else 1
 
         config = load_config(args.config)
 

@@ -52,6 +52,7 @@ class TestPhase2TranscriptAndEval(unittest.TestCase):
         self.assertEqual(p_json.observations[0].obs_id, "obs-004")
         self.assertEqual(p_json.observations[0].annotated_group, "Region")
         self.assertEqual(p_json.observations[0].annotated_metric, "net")
+        self.assertFalse(p_json.observations[0].annotation_trusted)
 
         with tempfile.TemporaryDirectory() as tmp:
             store = LocallyStore(Path(tmp) / "obs.sqlite3")
@@ -99,6 +100,16 @@ class TestPhase2TranscriptAndEval(unittest.TestCase):
                 store = LocallyStore(root / "net.sqlite3")
 
                 # 1. Success promotion + 2. Replay
+                store.record_observation(
+                    workspace_id="ws-net",
+                    source_digest="d1",
+                    obs_id="obs-004",
+                    start_ms=4000,
+                    end_ms=9000,
+                    channel="transcript",
+                    evidence_ref="net#00:04-00:09",
+                    text_excerpt="Group by Region, sum Gross, then subtract refunds.",
+                )
                 verified, _, _ = promote_reviewed_rule(
                     store=store,
                     workspace_id="ws-net",

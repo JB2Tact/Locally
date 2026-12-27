@@ -94,6 +94,7 @@ def _parse_cue_blocks(
     *,
     kind: Literal["vtt", "srt"],
     source_id: str,
+    source_digest: str,
     limits: TranscriptLimits,
 ) -> tuple[list[BoundedObservation], dict[str, str]]:
     lines = text.splitlines()
@@ -168,6 +169,8 @@ def _parse_cue_blocks(
                 start_ms=start_ms,
                 end_ms=end_ms,
                 text=cleaned,
+                annotation_trusted=False,
+                source_digest=source_digest,
             )
         )
         evidence_refs[obs_id] = f"{source_id}#{_format_ts_ref(start_ms)}-{_format_ts_ref(end_ms)}"
@@ -181,7 +184,9 @@ def _parse_json_transcript(
     text: str,
     *,
     default_source_id: str,
+    source_digest: str,
     limits: TranscriptLimits,
+    trust_annotations: bool = False,
 ) -> tuple[str, list[BoundedObservation], dict[str, str]]:
     try:
         payload = json.loads(text)
@@ -249,6 +254,8 @@ def _parse_json_transcript(
                 text=cleaned,
                 annotated_group=ann_group,
                 annotated_metric=ann_metric,
+                annotation_trusted=bool(trust_annotations),
+                source_digest=source_digest,
             )
         )
         ev_ref = str(
@@ -265,8 +272,13 @@ def parse_local_transcript(
     transcript_path: Path,
     workspace_root: Path,
     limits: TranscriptLimits | None = None,
+    trust_annotations: bool = False,
 ) -> ParsedTranscript:
-    """Safely parse a confined local .vtt, .srt, or .json transcript into bounded observations."""
+    """Safely parse a confined local .vtt, .srt, or .json transcript into bounded observations.
+
+    JSON-supplied `annotated_rule` metadata is marked untrusted by default (`trust_annotations=False`)
+    so raw file content cannot independently authorize a rule convention.
+    """
     lim = limits or TranscriptLimits()
     try:
         src = _check_confined_local_path(transcript_path, workspace_root, must_exist=True)
@@ -293,19 +305,31 @@ def parse_local_transcript(
     default_source_id = src.stem
     if suffix == ".json":
         source_id, obs_list, ev_refs = _parse_json_transcript(
-            raw_text, default_source_id=default_source_id, limits=lim
+            raw_text,
+            default_source_id=default_source_id,
+            source_digest=source_digest,
+            limits=lim,
+            trust_annotations=trust_annotations,
         )
         fmt: Literal["json", "vtt", "srt"] = "json"
     elif suffix == ".vtt":
         source_id = default_source_id
         obs_list, ev_refs = _parse_cue_blocks(
-            raw_text, kind="vtt", source_id=source_id, limits=lim
+            raw_text,
+            kind="vtt",
+            source_id=source_id,
+            source_digest=source_digest,
+            limits=lim,
         )
         fmt = "vtt"
     elif suffix == ".srt":
         source_id = default_source_id
         obs_list, ev_refs = _parse_cue_blocks(
-            raw_text, kind="srt", source_id=source_id, limits=lim
+            raw_text,
+            kind="srt",
+            source_id=source_id,
+            source_digest=source_digest,
+            limits=lim,
         )
         fmt = "srt"
     else:

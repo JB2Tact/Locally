@@ -10,6 +10,8 @@ import csv
 import hashlib
 import os
 import re
+import sys
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -80,6 +82,16 @@ def _is_network_path(path: Path) -> bool:
     return raw.startswith("\\\\") or raw.startswith("//")
 
 
+def _allowed_root_aliases(workspace_root: Path, root_resolved: Path) -> set[Path]:
+    """Return physical root and legitimate OS/caller root aliases (never subdirectories)."""
+    aliases: set[Path] = {root_resolved, Path(os.path.abspath(str(workspace_root)))}
+    if sys.platform == "darwin":
+        for private_prefix in (Path("/private/var"), Path("/private/tmp")):
+            if root_resolved.is_relative_to(private_prefix):
+                aliases.add(Path("/") / root_resolved.relative_to(Path("/private")))
+    return aliases
+
+
 def _check_confined_local_path(
     target: Path,
     workspace_root: Path,
@@ -91,12 +103,16 @@ def _check_confined_local_path(
         raise AssetError(f"Network or UNC path rejected: {target}")
 
     root_resolved = workspace_root.resolve(strict=True)
+    allowed_roots = _allowed_root_aliases(workspace_root, root_resolved)
     candidate = target if target.is_absolute() else (root_resolved / target)
 
-    # Walk every existing path component up to root to catch symlinks or Windows junctions.
+    if candidate.is_symlink():
+        raise AssetError(f"Symlink rejected in path: {candidate}")
+
+    # Walk every existing path component up to the trusted root to catch symlinks or Windows junctions.
     check = candidate
     for ancestor in [check, *check.parents]:
-        if ancestor == root_resolved:
+        if ancestor in allowed_roots:
             break
         if ancestor.exists() or ancestor.is_symlink():
             if ancestor.is_symlink():
@@ -126,6 +142,14 @@ def _check_confined_local_path(
     return resolved
 
 
+@dataclass(frozen=True)
+class InputSnapshot:
+    original_path: Path
+    snapshot_path: Path
+    sha256: str
+    byte_size: int
+
+
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -135,6 +159,70 @@ def sha256_file(path: Path) -> str:
                 break
             h.update(chunk)
     return h.hexdigest()
+
+
+def create_validated_input_snapshot(
+    *,
+    input_path: Path,
+    workspace_root: Path,
+    snapshot_root: Path,
+    limits: SalesLimits | None = None,
+) -> InputSnapshot:
+    """Validate path confinement and byte limits before streaming a private immutable snapshot + SHA-256."""
+    lim = limits or SalesLimits()
+    src = _check_confined_local_path(input_path, workspace_root, must_exist=True)
+
+    file_size = src.stat().st_size
+    if file_size == 0:
+        raise SalesInputError("Input CSV file is empty.", details={"row": 0, "field": "header"})
+    if file_size > lim.max_bytes:
+        raise SalesInputError(
+            f"Input CSV size {file_size} bytes exceeds limit {lim.max_bytes} bytes.",
+            details={"file_size": file_size, "max_bytes": lim.max_bytes},
+        )
+
+    snapshot_root.mkdir(parents=True, exist_ok=True)
+    snap_root_resolved = snapshot_root.resolve(strict=True)
+    snap_name = f"snap-{uuid.uuid4().hex}.csv"
+    tmp_path = snap_root_resolved / f".{snap_name}.tmp"
+    final_path = snap_root_resolved / snap_name
+
+    hasher = hashlib.sha256()
+    total_bytes = 0
+    try:
+        with src.open("rb") as in_fh, tmp_path.open("wb") as out_fh:
+            while True:
+                chunk = in_fh.read(65_536)
+                if not chunk:
+                    break
+                total_bytes += len(chunk)
+                if total_bytes > lim.max_bytes:
+                    raise SalesInputError(
+                        f"Input CSV grew past byte limit {lim.max_bytes} during snapshotting.",
+                        details={"max_bytes": lim.max_bytes},
+                    )
+                hasher.update(chunk)
+                out_fh.write(chunk)
+            out_fh.flush()
+            os.fsync(out_fh.fileno())
+
+        if total_bytes == 0:
+            raise SalesInputError("Input CSV file is empty.", details={"row": 0, "field": "header"})
+        os.replace(tmp_path, final_path)
+    except Exception:
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
+        raise
+
+    return InputSnapshot(
+        original_path=src,
+        snapshot_path=final_path,
+        sha256=hasher.hexdigest(),
+        byte_size=total_bytes,
+    )
 
 
 def parse_money_cents(

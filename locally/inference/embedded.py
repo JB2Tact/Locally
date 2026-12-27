@@ -130,6 +130,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
         self._closed = False
         self._context_tainted = False
         self._chat_template_kind = "qwen3-chatml"
+        self._prompt_cache_disabled = False
 
     def load(self, config: AppConfig) -> RuntimeInfo:
         if self._llm is not None:
@@ -162,15 +163,27 @@ class EmbeddedLlamaBackend(InferenceBackend):
 
         # Refuse silent CPU fallback when a GPU accelerator was requested.
         if req_accel in ("cuda", "metal"):
+            if config.model.n_gpu_layers == 0:
+                raise AcceleratorError(
+                    f"Requested GPU accelerator {req_accel!r} with n_gpu_layers=0. "
+                    "Refusing silent CPU execution."
+                )
             if gpu_supported is False:
                 raise AcceleratorError(
                     f"Requested accelerator {req_accel!r}, but the installed llama-cpp-python build "
                     "reports llama_supports_gpu_offload() == False. Refusing silent CPU fallback."
                 )
-            if req_accel == "cuda" and sys_info and "CUDA" not in sys_info.upper():
-                # Some builds omit CUDA in print_system_info if ggml-cuda is dynamically loaded;
-                # check explicitly via backend info when available, otherwise warn & require offload check.
-                pass
+            upper_sys = sys_info.upper()
+            has_cuda = "CUDA" in upper_sys or "CUBLAS" in upper_sys
+            has_metal = "METAL" in upper_sys or "MTL" in upper_sys
+            if req_accel == "cuda" and has_metal and not has_cuda:
+                raise AcceleratorError(
+                    "Requested accelerator 'cuda', but llama-cpp-python reports a Metal-only build."
+                )
+            if req_accel == "metal" and has_cuda and not has_metal:
+                raise AcceleratorError(
+                    "Requested accelerator 'metal', but llama-cpp-python reports a CUDA-only build."
+                )
 
         kwargs: dict[str, Any] = {
             "model_path": str(asset.model_path),
@@ -199,11 +212,13 @@ class EmbeddedLlamaBackend(InferenceBackend):
         load_ms = (time.perf_counter() - start) * 1000.0
 
         # Explicitly disable prompt caching so benchmark warm requests always execute prefill.
+        cache_disabled = False
         if hasattr(llm, "set_cache"):
             try:
                 llm.set_cache(None)
+                cache_disabled = True
             except Exception:
-                pass
+                cache_disabled = False
 
         effective_n_ctx = int(llm.n_ctx()) if hasattr(llm, "n_ctx") else config.inference.n_ctx
         effective_n_batch = int(getattr(llm, "n_batch", config.inference.n_batch))
@@ -212,36 +227,82 @@ class EmbeddedLlamaBackend(InferenceBackend):
 
         warnings_list: list[str] = []
         gpu_offload_confirmed = False
+        gpu_offload_evidence = "unverified"
         effective_accel = req_accel
         effective_gpu_layers: int | None = None
 
+        # Read directly observed model_params.n_gpu_layers if the native binding exposes it.
+        observed_gpu_layers: int | None = None
+        model_params = getattr(llm, "model_params", None)
+        if model_params is not None:
+            raw_layers = getattr(model_params, "n_gpu_layers", None)
+            if isinstance(raw_layers, int) and not isinstance(raw_layers, bool):
+                observed_gpu_layers = raw_layers
+
         if req_accel == "cpu":
-            effective_gpu_layers = 0
+            effective_gpu_layers = observed_gpu_layers if observed_gpu_layers is not None else 0
             gpu_offload_confirmed = False
+            gpu_offload_evidence = "cpu_requested"
         else:
-            # Verify actual GPU placement rather than trusting package name alone.
-            if gpu_supported is True:
+            upper_info = sys_info.upper()
+            backend_in_sys_info = (
+                ("CUDA" in upper_info or "CUBLAS" in upper_info)
+                if req_accel == "cuda"
+                else ("METAL" in upper_info or "MTL" in upper_info)
+            )
+            if observed_gpu_layers == 0:
+                try:
+                    llm.close()
+                except Exception:
+                    pass
+                raise AcceleratorError(
+                    f"Requested {req_accel.upper()} GPU offload, but native model_params.n_gpu_layers "
+                    "was observed as 0. Refusing silent CPU execution."
+                )
+
+            if observed_gpu_layers is not None and (gpu_supported is True or backend_in_sys_info):
                 gpu_offload_confirmed = True
-                effective_gpu_layers = config.model.n_gpu_layers
+                effective_gpu_layers = observed_gpu_layers
+                gpu_offload_evidence = "runtime_model_params_verified"
+            elif gpu_supported is True and backend_in_sys_info:
+                gpu_offload_confirmed = True
+                effective_gpu_layers = None
+                gpu_offload_evidence = "backend_build_verified_layer_count_unobserved"
+                warnings_list.append(
+                    "GPU backend build capability confirmed, but native llama_cpp.Llama did not "
+                    "expose an observed effective_n_gpu_layers count."
+                )
+            elif gpu_supported is True:
+                # Build reports generic GPU offload capability without matching backend or layer count.
+                gpu_offload_confirmed = False
+                effective_gpu_layers = None
+                gpu_offload_evidence = "capability_only_unconfirmed"
+                warnings_list.append(
+                    f"llama_supports_gpu_offload() is True, but neither {req_accel.upper()} system_info "
+                    "nor observed model_params.n_gpu_layers confirmed active layer offload."
+                )
+            elif backend_in_sys_info:
+                gpu_offload_confirmed = False
+                effective_gpu_layers = observed_gpu_layers
+                gpu_offload_evidence = "sys_info_only_unconfirmed"
+                warnings_list.append(
+                    f"{req_accel.upper()} appeared in system_info, but runtime offload was not confirmed."
+                )
             else:
-                # Inspect llama_cpp metadata or system info for backend confirmation.
-                upper_info = sys_info.upper()
-                if req_accel == "cuda" and ("CUDA" in upper_info or "CUBLAS" in upper_info):
-                    gpu_offload_confirmed = True
-                    effective_gpu_layers = config.model.n_gpu_layers
-                elif req_accel == "metal" and "METAL" in upper_info:
-                    gpu_offload_confirmed = True
-                    effective_gpu_layers = config.model.n_gpu_layers
-                else:
-                    # Clean up immediately and refuse unconfirmed GPU execution.
-                    try:
-                        llm.close()
-                    except Exception:
-                        pass
-                    raise AcceleratorError(
-                        f"Could not confirm actual {req_accel.upper()} GPU offload from native runtime "
-                        f"diagnostics (llama_supports_gpu_offload={gpu_supported!r}, system_info={sys_info!r})."
-                    )
+                try:
+                    llm.close()
+                except Exception:
+                    pass
+                raise AcceleratorError(
+                    f"Could not confirm actual {req_accel.upper()} GPU offload from native runtime "
+                    f"diagnostics (llama_supports_gpu_offload={gpu_supported!r}, system_info={sys_info!r})."
+                )
+
+        if not cache_disabled:
+            warnings_list.append(
+                "Prompt cache could not be explicitly disabled via llm.set_cache(None); "
+                "prompt_cache_reused will be reported as unknown unless kv reset succeeds."
+            )
 
         if effective_n_ctx != config.inference.n_ctx:
             warnings_list.append(
@@ -260,6 +321,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
         self._asset = asset
         self._closed = False
         self._chat_template_kind = asset.entry.chat_template
+        self._prompt_cache_disabled = cache_disabled
 
         runtime = RuntimeInfo(
             backend_name="llama-cpp-python",
@@ -287,6 +349,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
             load_ms=round(load_ms, 3),
             kv_cache_theoretical_bytes=kv_bytes,
             warnings=tuple(warnings_list),
+            gpu_offload_evidence=gpu_offload_evidence,
         )
         self._runtime_info = runtime
         return runtime
@@ -335,8 +398,13 @@ class EmbeddedLlamaBackend(InferenceBackend):
                 )
 
             # Clear sequence state and prevent prompt reuse between requests.
+            kv_reset_performed = False
             if request.reset_kv_cache and hasattr(llm, "reset"):
                 llm.reset()
+                kv_reset_performed = True
+            observed_prompt_cache_reused: bool | None = (
+                False if (self._prompt_cache_disabled and kv_reset_performed) else None
+            )
 
             grammar = None
             if request.gbnf_grammar:
@@ -430,7 +498,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
                             ),
                         ),
                         backend_mode="live",
-                        prompt_cache_reused=False,
+                        prompt_cache_reused=observed_prompt_cache_reused,
                     )
                     result_queue.put(("ok", reply))
                 except Exception as exc:

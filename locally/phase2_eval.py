@@ -19,14 +19,18 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from locally.checks.sales import verify_sales_summary
-from locally.config import AppConfig, load_config
+from locally.config import AppConfig, build_fake_config
 from locally.controller import (
     promote_reviewed_rule,
     run_reasoning_workflow,
 )
 from locally.inference.base import ChatMessage
 from locally.inference.fake import FakeBackend
-from locally.metrics import ResourceSampler, build_reproducibility_metadata
+from locally.metrics import (
+    ResourceSampler,
+    build_reproducibility_metadata,
+    summarize_stage_bottlenecks,
+)
 from locally.offline_guard import block_python_network
 from locally.roles import BoundedObservation
 from locally.scheduler import InferenceScheduler, ScheduledTaskSpec
@@ -42,13 +46,12 @@ from locally.transcript import ingest_transcript_to_store, parse_local_transcrip
 
 
 def _fake_config(project_root: Path, *, n_ctx: int = 2048) -> AppConfig:
-    cfg = load_config(project_root / "configs" / "local.toml")
-    return dataclasses.replace(
-        cfg,
-        model=dataclasses.replace(cfg.model, accelerator="cpu", n_gpu_layers=0, backend="fake"),
-        inference=dataclasses.replace(
-            cfg.inference, n_ctx=n_ctx, n_batch=256, n_ubatch=128, max_new_tokens=96
-        ),
+    return build_fake_config(
+        project_root,
+        n_ctx=n_ctx,
+        n_batch=256,
+        n_ubatch=128,
+        max_new_tokens=96,
     )
 
 
@@ -436,7 +439,9 @@ def run_phase2_simulated_suite(
                 transcript_path=vtt_path, workspace_root=project_root / "fixtures"
             )
             parsed_json = parse_local_transcript(
-                transcript_path=json_obs_path, workspace_root=project_root / "fixtures"
+                transcript_path=json_obs_path,
+                workspace_root=project_root / "fixtures",
+                trust_annotations=True,
             )
             ingest_transcript_to_store(store=store, workspace_id="ws-eval", parsed=parsed_vtt)
             ingest_transcript_to_store(store=store, workspace_id="ws-eval", parsed=parsed_json)
@@ -541,6 +546,7 @@ def run_phase2_simulated_suite(
                                 "model_profile": "fake-P1-2048",
                                 "role": "planner+reviewer" if enable_rev else "planner",
                                 "total_ms": round(dt_ms, 2),
+                                "stage_timings_ms": out.stage_timings_ms,
                                 "model_calls": out.model_calls,
                                 "expected_status": exp_status,
                                 "actual_status": out.status,
@@ -669,6 +675,9 @@ def run_phase2_simulated_suite(
             "swap_growth_bytes": abcd_mem["swap_growth_bytes"],
         },
         "ledger_row_count": len(ledger_rows),
+        "stage_bottlenecks": summarize_stage_bottlenecks(
+            [r["stage_timings_ms"] for r in ledger_rows if r.get("stage_timings_ms")]
+        ),
         "restart_receipt": restart_receipt,
         "scaling": scaling,
         "stress_t13": stress,

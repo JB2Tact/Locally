@@ -11,7 +11,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
-from locally.errors import AcceleratorError, AssetError, ConfigError
+from locally.errors import AcceleratorError, AssetError, ConfigError, ContextOverflowError
 
 SUPPORTED_ACCELERATORS = frozenset({"cuda", "metal", "cpu"})
 SUPPORTED_BACKENDS = frozenset({"embedded", "fake"})
@@ -219,6 +219,41 @@ def resolve_confined_path(
     return candidate_resolved
 
 
+def calculate_context_size(
+    input_tokens: int,
+    output_limit: int,
+    *,
+    min_ctx: int = 256,
+    max_ctx: int = 8192,
+) -> int:
+    """Compute a 256-aligned context window for input_tokens + output_limit (D08).
+
+    Clamps upward to min_ctx (at least n_batch) and fails cleanly if the aligned
+    requirement exceeds max_ctx.
+    """
+    if isinstance(input_tokens, bool) or not isinstance(input_tokens, int) or input_tokens < 0:
+        raise ConfigError(f"input_tokens must be a non-negative integer, got {input_tokens!r}.")
+    if isinstance(output_limit, bool) or not isinstance(output_limit, int) or output_limit <= 0:
+        raise ConfigError(f"output_limit must be a positive integer, got {output_limit!r}.")
+    if min_ctx <= 0 or max_ctx < min_ctx:
+        raise ConfigError(f"Invalid context bounds: min_ctx={min_ctx}, max_ctx={max_ctx}.")
+    required = input_tokens + output_limit
+    aligned = ((required + 255) // 256) * 256
+    chosen = max(min_ctx, aligned)
+    if chosen > max_ctx:
+        raise ContextOverflowError(
+            f"Required 256-aligned context ({chosen} tokens for {input_tokens} prompt + "
+            f"{output_limit} output) exceeds max_ctx={max_ctx}.",
+            details={
+                "input_tokens": input_tokens,
+                "output_limit": output_limit,
+                "aligned_ctx": chosen,
+                "max_ctx": max_ctx,
+            },
+        )
+    return chosen
+
+
 def validate_inference_limits(inf: InferenceConfig) -> None:
     if not isinstance(inf.n_ctx, int) or inf.n_ctx <= 0:
         raise ConfigError(f"inference.n_ctx must be a positive integer, got {inf.n_ctx!r}.")
@@ -415,6 +450,83 @@ def load_config(
         inference=inf_cfg,
         measurement=meas_cfg,
     )
+
+
+def build_fake_config(
+    project_root: Path,
+    *,
+    n_ctx: int = 2048,
+    n_batch: int = 256,
+    n_ubatch: int = 128,
+    max_new_tokens: int = 96,
+    platform_name: str | None = None,
+) -> AppConfig:
+    """Build a platform-neutral CPU/fake AppConfig without reading Windows CUDA configs or GGUFs."""
+    root = project_root.resolve()
+    cpu_cfg_path = root / "configs" / "local.cpu.toml"
+    if cpu_cfg_path.is_file():
+        cfg = load_config(cpu_cfg_path, project_root=root, platform_name=platform_name)
+        updated_inf = replace(
+            cfg.inference,
+            n_ctx=n_ctx,
+            n_batch=min(n_batch, n_ctx),
+            n_ubatch=min(n_ubatch, min(n_batch, n_ctx)),
+            max_new_tokens=max_new_tokens,
+        )
+        validate_inference_limits(updated_inf)
+        return replace(
+            cfg,
+            model=replace(cfg.model, accelerator="cpu", n_gpu_layers=0, backend="fake"),
+            inference=updated_inf,
+        )
+
+    validate_accelerator_for_platform("cpu", 0, platform_name=platform_name)
+    effective_batch = min(n_batch, n_ctx)
+    effective_ubatch = min(n_ubatch, effective_batch)
+    inf_cfg = InferenceConfig(
+        n_ctx=n_ctx,
+        n_batch=effective_batch,
+        n_ubatch=effective_ubatch,
+        max_new_tokens=max_new_tokens,
+    )
+    validate_inference_limits(inf_cfg)
+    model_root = (root / "models").resolve(strict=False)
+    model_cfg = ModelConfig(
+        model_root=model_root,
+        path=(model_root / "Qwen3-4B-Instruct-2507-Q4_K_M.gguf").resolve(strict=False),
+        manifest=(model_root / "manifest.json").resolve(strict=False),
+        accelerator="cpu",
+        n_gpu_layers=0,
+        backend="fake",
+        raw_path="models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
+        raw_manifest="models/manifest.json",
+    )
+    return AppConfig(
+        project_root=root,
+        config_path=cpu_cfg_path,
+        model=model_cfg,
+        inference=inf_cfg,
+        measurement=MeasurementConfig(results_dir=(root / "results" / "phase1").resolve(strict=False)),
+    )
+
+
+def select_hardware_config_path(
+    project_root: Path,
+    *,
+    platform_name: str | None = None,
+    config_override: str | None = None,
+) -> Path:
+    """Explicitly select the platform hardware config path before validation.
+
+    Preserves explicit overrides verbatim so incompatible accelerators fail validation.
+    """
+    if config_override:
+        p = Path(config_override)
+        return p if p.is_absolute() else (project_root / p)
+    plat = (platform_name or sys.platform).lower()
+    if plat == "darwin":
+        return project_root / "configs" / "local.mac.toml"
+    return project_root / "configs" / "local.toml"
 
 
 def _require_int(table: dict[str, Any], key: str, default: int) -> int:

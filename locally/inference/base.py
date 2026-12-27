@@ -53,7 +53,7 @@ class GenerationReply:
     usage: UsageStats
     timings: TimingStats
     backend_mode: str  # "live" or "fake"
-    prompt_cache_reused: bool = False
+    prompt_cache_reused: bool | None = False
     raw_timings: dict[str, Any] = field(default_factory=dict)
 
 
@@ -84,6 +84,7 @@ class RuntimeInfo:
     load_ms: float
     kv_cache_theoretical_bytes: int | None = None
     warnings: tuple[str, ...] = ()
+    gpu_offload_evidence: str = "unverified"
 
 
 class InferenceBackend(ABC):

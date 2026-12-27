@@ -13,14 +13,15 @@ Guarantees:
 
 from __future__ import annotations
 
+import sys
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Sequence
 
-from locally.config import AppConfig
+from locally.config import AppConfig, calculate_context_size
 from locally.errors import (
     ContextOverflowError,
     GenerationTimeoutError,
@@ -78,10 +79,30 @@ class MemoryBudget:
     """Memory accounting policy for the single active inference slot."""
 
     shared_weights_bytes: int = 2_500_000_000
-    kv_slot_bytes: int = 300_000_000
+    kv_slot_bytes: int = 301_989_888  # Qwen3-4B FP16 KV at P1 (2048 * 147,456)
     extra_buffers_bytes: int = 128_000_000
     safety_margin_bytes: int = 512_000_000
     idle_machine_limit_bytes: int = 12_000_000_000
+    unified_memory: bool = False
+
+    @classmethod
+    def for_config(
+        cls,
+        config: AppConfig,
+        *,
+        kv_bytes_per_token: int = 147_456,
+        unified_memory: bool | None = None,
+    ) -> "MemoryBudget":
+        """Build a profile-accurate MemoryBudget for the given AppConfig (R7/D08)."""
+        is_unified = (
+            (sys.platform == "darwin" or config.model.accelerator == "metal")
+            if unified_memory is None
+            else unified_memory
+        )
+        return cls(
+            kv_slot_bytes=kv_bytes_per_token * config.inference.n_ctx,
+            unified_memory=is_unified,
+        )
 
 
 @dataclass(frozen=True)
@@ -129,6 +150,8 @@ class SchedulerStats:
     headroom_pause_count: int = 0
     runtime_unavailable: bool = False
     safety_margin_bytes: int = 0
+    context_grow_count: int = 0
+    active_n_ctx: int = 0
 
 
 @dataclass
@@ -150,16 +173,33 @@ class InferenceScheduler:
         backend: InferenceBackend,
         config: AppConfig,
         max_waiting: int = 10,
+        max_outstanding: int | None = None,
+        max_retained_history: int = 64,
         memory_budget: MemoryBudget | None = None,
         headroom_provider: Callable[[], HeadroomSnapshot] | None = None,
+        dynamic_ctx_sizing: bool = False,
+        min_ctx: int = 256,
+        max_ctx: int = 8192,
     ) -> None:
         if max_waiting < 1:
             raise ValueError("max_waiting must be >= 1.")
+        effective_outstanding = max_waiting if max_outstanding is None else max_outstanding
+        if effective_outstanding < max_waiting:
+            raise ValueError("max_outstanding must be >= max_waiting.")
+        if max_retained_history < 1:
+            raise ValueError("max_retained_history must be >= 1.")
+        if min_ctx < 256 or max_ctx < min_ctx:
+            raise ValueError("Require 256 <= min_ctx <= max_ctx.")
         self._backend = backend
         self._config = config
         self._max_waiting = max_waiting
-        self._memory_budget = memory_budget or MemoryBudget()
+        self._max_outstanding = effective_outstanding
+        self._max_retained_history = max_retained_history
+        self._memory_budget = memory_budget or MemoryBudget.for_config(config)
         self._headroom_provider = headroom_provider
+        self._dynamic_ctx_sizing = dynamic_ctx_sizing
+        self._min_ctx = min_ctx
+        self._max_ctx = max(max_ctx, config.inference.n_ctx)
 
         self._lock = threading.RLock()
         self._cv = threading.Condition(self._lock)
@@ -172,7 +212,9 @@ class InferenceScheduler:
         self._last_workspace_id: str | None = None
 
         self._tasks: dict[str, _TaskEntry] = {}
+        self._terminal_states: OrderedDict[str, str] = OrderedDict()
         self._waiting_queue: deque[str] = deque()
+        self._ready_staging: deque[str] = deque()
         self._pending_deps: dict[str, set[str]] = {}
         self._dependents: dict[str, set[str]] = {}
 
@@ -181,6 +223,45 @@ class InferenceScheduler:
             target=self._worker_loop, name="locally-scheduler", daemon=True
         )
         self._worker.start()
+
+    @property
+    def waiting_count(self) -> int:
+        with self._lock:
+            return len(self._waiting_queue)
+
+    @property
+    def outstanding_count(self) -> int:
+        with self._lock:
+            return len(self._waiting_queue) + len(self._ready_staging) + len(self._pending_deps)
+
+    @property
+    def retained_task_count(self) -> int:
+        with self._lock:
+            return len(self._tasks) + len(self._terminal_states)
+
+    def _task_state_locked(self, task_id: str) -> str | None:
+        ent = self._tasks.get(task_id)
+        if ent is not None:
+            return ent.state
+        return self._terminal_states.get(task_id)
+
+    def _record_terminal_locked(self, task_id: str, state: str) -> None:
+        self._tasks.pop(task_id, None)
+        self._terminal_states[task_id] = state
+        self._terminal_states.move_to_end(task_id)
+        while len(self._terminal_states) > self._max_retained_history:
+            self._terminal_states.popitem(last=False)
+
+    def _promote_staged_ready_locked(self) -> None:
+        now = time.monotonic()
+        while self._ready_staging and len(self._waiting_queue) < self._max_waiting:
+            tid = self._ready_staging.popleft()
+            ent = self._tasks.get(tid)
+            if ent is None or ent.cancel_requested or ent.state != "pending":
+                continue
+            ent.state = "queued"
+            ent.enqueued_at = now
+            self._waiting_queue.append(tid)
 
     def ensure_loaded(self) -> RuntimeInfo:
         """Load the single embedded model once per healthy scheduler session."""
@@ -195,6 +276,7 @@ class InferenceScheduler:
                 info = self._backend.load(self._config)
                 self._runtime_info = info
                 self.stats.load_count += 1
+                self.stats.active_n_ctx = info.effective_n_ctx
             return self._runtime_info
 
     def _validate_task_batch_dag(self, specs: Sequence[ScheduledTaskSpec]) -> None:
@@ -203,7 +285,8 @@ class InferenceScheduler:
             raise DependencyError("Duplicate task_id in submitted batch.")
 
         with self._lock:
-            existing_ids = set(self._tasks.keys())
+            existing_ids = set(self._tasks.keys()) | set(self._terminal_states.keys())
+            active_adj = {tid: ent.spec.dependency_ids for tid, ent in self._tasks.items()}
 
         known_ids = existing_ids | batch_ids
         for s in specs:
@@ -216,10 +299,7 @@ class InferenceScheduler:
                     )
 
         # Detect cycles in the combined dependency graph via 3-color DFS.
-        adj: dict[str, tuple[str, ...]] = {}
-        with self._lock:
-            for tid, ent in self._tasks.items():
-                adj[tid] = ent.spec.dependency_ids
+        adj: dict[str, tuple[str, ...]] = dict(active_adj)
         for s in specs:
             adj[s.task_id] = s.dependency_ids
 
@@ -239,14 +319,17 @@ class InferenceScheduler:
             if color.get(tid, 0) == 0:
                 dfs(tid)
 
-    def _reservation_for(self, spec: ScheduledTaskSpec) -> int:
-        # Charge shared weights and active KV space once per active slot, plus task extra & safety margin.
+    def _incremental_reservation_for(self, spec: ScheduledTaskSpec) -> int:
+        """Incremental per-task memory required once weights and KV slot are already resident."""
         return (
-            self._memory_budget.kv_slot_bytes
-            + self._memory_budget.extra_buffers_bytes
+            self._memory_budget.extra_buffers_bytes
             + spec.extra_reservation_bytes
             + self._memory_budget.safety_margin_bytes
         )
+
+    def _reservation_for(self, spec: ScheduledTaskSpec) -> int:
+        """Full active-slot reservation (KV + incremental buffers + safety margin)."""
+        return self._memory_budget.kv_slot_bytes + self._incremental_reservation_for(spec)
 
     def _check_static_fit(self, spec: ScheduledTaskSpec) -> None:
         total_needed = self._memory_budget.shared_weights_bytes + self._reservation_for(spec)
@@ -257,7 +340,7 @@ class InferenceScheduler:
             )
 
     def submit_batch(self, specs: Sequence[ScheduledTaskSpec]) -> dict[str, Future[TaskExecutionResult]]:
-        """Validate DAG and submit one or more tasks. Enqueues only ready tasks."""
+        """Validate DAG and submit one or more tasks while atomically enforcing outstanding/ready caps."""
         if not specs:
             return {}
         self._validate_task_batch_dag(specs)
@@ -273,27 +356,38 @@ class InferenceScheduler:
             if self._unavailable:
                 raise EngineUnavailableError("Engine is unavailable; refusing new submissions.")
 
-            # Count how many of these specs will immediately enter the waiting queue.
-            ready_now: list[ScheduledTaskSpec] = []
+            # Atomically check total outstanding capacity (queued + staged-ready + pending deps).
+            incoming_non_terminal = 0
+            incoming_ready = 0
             for s in specs:
-                unresolved = [
-                    d
-                    for d in s.dependency_ids
-                    if d not in self._tasks or self._tasks[d].state != "completed"
-                ]
                 failed_dep = any(
-                    d in self._tasks
-                    and self._tasks[d].state in ("failed", "cancelled", "blocked", "runtime_unavailable")
+                    self._task_state_locked(d) in ("failed", "cancelled", "blocked", "runtime_unavailable")
                     for d in s.dependency_ids
                 )
-                if not unresolved and not failed_dep:
-                    ready_now.append(s)
+                if failed_dep:
+                    continue
+                incoming_non_terminal += 1
+                unresolved = [d for d in s.dependency_ids if self._task_state_locked(d) != "completed"]
+                if not unresolved:
+                    incoming_ready += 1
 
-            if len(self._waiting_queue) + len(ready_now) > self._max_waiting:
+            cur_outstanding = (
+                len(self._waiting_queue) + len(self._ready_staging) + len(self._pending_deps)
+            )
+            if cur_outstanding + incoming_non_terminal > self._max_outstanding:
+                self.stats.queued_overflow_rejections += 1
+                raise QueueFullError(
+                    f"Outstanding task capacity ({self._max_outstanding}) exceeded "
+                    f"(current={cur_outstanding}, incoming={incoming_non_terminal})."
+                )
+            if (
+                self._max_outstanding == self._max_waiting
+                and len(self._waiting_queue) + incoming_ready > self._max_waiting
+            ):
                 self.stats.queued_overflow_rejections += 1
                 raise QueueFullError(
                     f"Waiting queue capacity ({self._max_waiting}) exceeded "
-                    f"(current={len(self._waiting_queue)}, incoming_ready={len(ready_now)})."
+                    f"(current={len(self._waiting_queue)}, incoming_ready={incoming_ready})."
                 )
 
             for s in specs:
@@ -305,8 +399,8 @@ class InferenceScheduler:
                 failed_deps = [
                     d
                     for d in s.dependency_ids
-                    if d in self._tasks
-                    and self._tasks[d].state in ("failed", "cancelled", "blocked", "runtime_unavailable")
+                    if self._task_state_locked(d)
+                    in ("failed", "cancelled", "blocked", "runtime_unavailable")
                 ]
                 if failed_deps:
                     entry.state = "blocked"
@@ -323,21 +417,25 @@ class InferenceScheduler:
                             safety_margin_bytes=self._memory_budget.safety_margin_bytes,
                         )
                     )
+                    self._record_terminal_locked(s.task_id, "blocked")
                     continue
 
                 pending = {
                     d
                     for d in s.dependency_ids
-                    if d not in self._tasks or self._tasks[d].state != "completed"
+                    if self._task_state_locked(d) != "completed"
                 }
                 if pending:
                     self._pending_deps[s.task_id] = pending
                     for d in pending:
                         self._dependents.setdefault(d, set()).add(s.task_id)
                 else:
-                    entry.state = "queued"
-                    entry.enqueued_at = now
-                    self._waiting_queue.append(s.task_id)
+                    if len(self._waiting_queue) < self._max_waiting:
+                        entry.state = "queued"
+                        entry.enqueued_at = now
+                        self._waiting_queue.append(s.task_id)
+                    else:
+                        self._ready_staging.append(s.task_id)
 
             self._cv.notify_all()
         return futures
@@ -358,20 +456,26 @@ class InferenceScheduler:
             if entry.state in ("queued", "pending"):
                 if task_id in self._waiting_queue:
                     self._waiting_queue.remove(task_id)
+                if task_id in self._ready_staging:
+                    self._ready_staging.remove(task_id)
                 self._pending_deps.pop(task_id, None)
                 entry.state = "cancelled"
                 self.stats.cancelled_queued_count += 1
-                entry.future.set_result(
-                    TaskExecutionResult(
-                        task_id=task_id,
-                        workspace_id=entry.spec.workspace_id,
-                        role=entry.spec.role,
-                        status="cancelled",
-                        error=TaskCancelledError(f"Task {task_id!r} cancelled while queued."),
-                        safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                if not entry.future.done():
+                    entry.future.set_result(
+                        TaskExecutionResult(
+                            task_id=task_id,
+                            workspace_id=entry.spec.workspace_id,
+                            role=entry.spec.role,
+                            status="cancelled",
+                            error=TaskCancelledError(f"Task {task_id!r} cancelled while queued."),
+                            safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                        )
                     )
-                )
                 self._block_dependents_locked(task_id)
+                self._record_terminal_locked(task_id, "cancelled")
+                self._promote_staged_ready_locked()
+                self._cv.notify_all()
                 return True
 
             if entry.state == "running":
@@ -389,86 +493,112 @@ class InferenceScheduler:
                 continue
             if dep_id in self._waiting_queue:
                 self._waiting_queue.remove(dep_id)
+            if dep_id in self._ready_staging:
+                self._ready_staging.remove(dep_id)
             self._pending_deps.pop(dep_id, None)
             ent.state = "blocked"
             self.stats.blocked_dependent_count += 1
-            ent.future.set_result(
-                TaskExecutionResult(
-                    task_id=dep_id,
-                    workspace_id=ent.spec.workspace_id,
-                    role=ent.spec.role,
-                    status="blocked",
-                    error=TaskCancelledError(
-                        f"Blocked by failed/cancelled predecessor {failed_task_id!r}."
-                    ),
-                    safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+            if not ent.future.done():
+                ent.future.set_result(
+                    TaskExecutionResult(
+                        task_id=dep_id,
+                        workspace_id=ent.spec.workspace_id,
+                        role=ent.spec.role,
+                        status="blocked",
+                        error=TaskCancelledError(
+                            f"Blocked by failed/cancelled predecessor {failed_task_id!r}."
+                        ),
+                        safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                    )
                 )
-            )
             stack.extend(self._dependents.pop(dep_id, ()))
+            self._record_terminal_locked(dep_id, "blocked")
 
     def _release_ready_dependents_locked(self, completed_task_id: str) -> None:
-        now = time.monotonic()
-        for dep_id in list(self._dependents.pop(completed_task_id, ())):
+        if self._closed:
+            return
+        for dep_id in sorted(self._dependents.pop(completed_task_id, ())):
             rem = self._pending_deps.get(dep_id)
             if rem is None:
                 continue
             rem.discard(completed_task_id)
             if not rem:
                 self._pending_deps.pop(dep_id, None)
-                ent = self._tasks[dep_id]
-                if ent.state == "pending" and not ent.cancel_requested:
-                    ent.state = "queued"
-                    ent.enqueued_at = now
-                    self._waiting_queue.append(dep_id)
+                ent = self._tasks.get(dep_id)
+                if ent is not None and ent.state == "pending" and not ent.cancel_requested:
+                    self._ready_staging.append(dep_id)
+        self._promote_staged_ready_locked()
 
-    def _check_dispatch_headroom(self, reservation_bytes: int) -> None:
+    def _check_dispatch_headroom(self, spec: ScheduledTaskSpec, *, already_loaded: bool) -> int:
+        """Check available memory without double-charging already-resident weights or KV cache."""
+        incremental = self._incremental_reservation_for(spec)
+        required_host = (
+            incremental
+            if already_loaded
+            else (
+                self._memory_budget.shared_weights_bytes + self._reservation_for(spec)
+                if self._memory_budget.unified_memory
+                else self._reservation_for(spec)
+            )
+        )
+        required_gpu = incremental if already_loaded else self._reservation_for(spec)
+
         if self._headroom_provider is None:
-            return
+            return required_host
         snap = self._headroom_provider()
         if snap.sustained_paging:
             self.stats.headroom_pause_count += 1
             raise ResourceLimitError("Admission paused due to sustained host paging.")
-        # Require both host and GPU headroom when known; reject if below reservation + safety margin.
-        if snap.host_available_bytes is not None and snap.host_available_bytes < reservation_bytes:
+        if snap.host_available_bytes is not None and snap.host_available_bytes < required_host:
             self.stats.headroom_pause_count += 1
             raise ResourceLimitError(
-                f"Insufficient host headroom ({snap.host_available_bytes} < {reservation_bytes} bytes)."
+                f"Insufficient host headroom ({snap.host_available_bytes} < {required_host} bytes)."
             )
-        if snap.gpu_free_bytes is not None and snap.gpu_free_bytes < reservation_bytes:
+        if (
+            not self._memory_budget.unified_memory
+            and snap.gpu_free_bytes is not None
+            and snap.gpu_free_bytes < required_gpu
+        ):
             self.stats.headroom_pause_count += 1
             raise ResourceLimitError(
-                f"Insufficient GPU headroom ({snap.gpu_free_bytes} < {reservation_bytes} bytes)."
+                f"Insufficient GPU headroom ({snap.gpu_free_bytes} < {required_gpu} bytes)."
             )
+        return required_host
 
     def _worker_loop(self) -> None:
         while True:
             with self._lock:
+                self._promote_staged_ready_locked()
                 while not self._waiting_queue and not self._closed:
                     self._cv.wait(timeout=0.05)
+                    self._promote_staged_ready_locked()
                 if self._closed and not self._waiting_queue:
                     return
                 if not self._waiting_queue:
                     continue
                 task_id = self._waiting_queue.popleft()
-                entry = self._tasks[task_id]
-                if entry.cancel_requested or entry.state != "queued":
+                self._promote_staged_ready_locked()
+                entry = self._tasks.get(task_id)
+                if entry is None or entry.cancel_requested or entry.state != "queued":
                     continue
 
                 if self._unavailable:
-                    entry.state = "failed"
-                    entry.future.set_result(
-                        TaskExecutionResult(
-                            task_id=task_id,
-                            workspace_id=entry.spec.workspace_id,
-                            role=entry.spec.role,
-                            status="runtime_unavailable",
-                            error=EngineUnavailableError(
-                                "Engine unavailable due to prior unconfirmed native cancellation."
-                            ),
-                            safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                    entry.state = "runtime_unavailable"
+                    if not entry.future.done():
+                        entry.future.set_result(
+                            TaskExecutionResult(
+                                task_id=task_id,
+                                workspace_id=entry.spec.workspace_id,
+                                role=entry.spec.role,
+                                status="runtime_unavailable",
+                                error=EngineUnavailableError(
+                                    "Engine unavailable due to prior unconfirmed native cancellation."
+                                ),
+                                safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                            )
                         )
-                    )
                     self._block_dependents_locked(task_id)
+                    self._record_terminal_locked(task_id, "runtime_unavailable")
                     continue
 
                 now = time.monotonic()
@@ -477,18 +607,20 @@ class InferenceScheduler:
                 )
                 if entry.spec.deadline_monotonic is not None and now >= entry.spec.deadline_monotonic:
                     entry.state = "cancelled"
-                    entry.future.set_result(
-                        TaskExecutionResult(
-                            task_id=task_id,
-                            workspace_id=entry.spec.workspace_id,
-                            role=entry.spec.role,
-                            status="cancelled",
-                            error=GenerationTimeoutError(f"Task {task_id!r} expired before dispatch."),
-                            queue_wait_ms=round(queue_wait_ms, 3),
-                            safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                    if not entry.future.done():
+                        entry.future.set_result(
+                            TaskExecutionResult(
+                                task_id=task_id,
+                                workspace_id=entry.spec.workspace_id,
+                                role=entry.spec.role,
+                                status="cancelled",
+                                error=GenerationTimeoutError(f"Task {task_id!r} expired before dispatch."),
+                                queue_wait_ms=round(queue_wait_ms, 3),
+                                safety_margin_bytes=self._memory_budget.safety_margin_bytes,
+                            )
                         )
-                    )
                     self._block_dependents_locked(task_id)
+                    self._record_terminal_locked(task_id, "cancelled")
                     continue
 
                 entry.state = "running"
@@ -496,7 +628,12 @@ class InferenceScheduler:
                 self._active_task_id = task_id
                 if self._active_count > self.stats.max_simultaneous_active:
                     self.stats.max_simultaneous_active = self._active_count
-                reservation = self._reservation_for(entry.spec)
+                already_loaded = self._runtime_info is not None
+                reservation = (
+                    self._incremental_reservation_for(entry.spec)
+                    if already_loaded
+                    else self._reservation_for(entry.spec)
+                )
                 self._active_reservation_bytes = reservation
 
             # Execute outside the scheduler lock so submissions & queued cancellations remain responsive,
@@ -504,23 +641,70 @@ class InferenceScheduler:
             exec_start = time.monotonic()
             result: TaskExecutionResult
             try:
-                self._check_dispatch_headroom(reservation)
+                reservation = self._check_dispatch_headroom(entry.spec, already_loaded=already_loaded)
                 runtime = self.ensure_loaded()
 
                 # Exact pre-dispatch token budget check (prompt + max_new_tokens <= effective_n_ctx).
                 prompt_tokens = self._backend.count_tokens(entry.spec.messages)
                 required_tokens = prompt_tokens + entry.spec.max_new_tokens
                 if required_tokens > runtime.effective_n_ctx:
-                    raise ContextOverflowError(
-                        f"Task {task_id!r} requires {required_tokens} tokens "
-                        f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
-                        f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
-                        details={
-                            "prompt_tokens": prompt_tokens,
-                            "max_new_tokens": entry.spec.max_new_tokens,
-                            "effective_n_ctx": runtime.effective_n_ctx,
-                        },
-                    )
+                    if self._dynamic_ctx_sizing:
+                        # D08: Session / grow-only 256-aligned n_ctx growth up to max_ctx.
+                        needed_ctx = calculate_context_size(
+                            prompt_tokens,
+                            entry.spec.max_new_tokens,
+                            min_ctx=self._min_ctx,
+                            max_ctx=self._max_ctx,
+                        )
+                        if needed_ctx > runtime.effective_n_ctx:
+                            new_batch = min(self._config.inference.n_batch, needed_ctx)
+                            new_ubatch = min(self._config.inference.n_ubatch, new_batch)
+                            grown_cfg = replace(
+                                self._config,
+                                inference=replace(
+                                    self._config.inference,
+                                    n_ctx=needed_ctx,
+                                    n_batch=new_batch,
+                                    n_ubatch=new_ubatch,
+                                ),
+                            )
+                            grown_budget = MemoryBudget.for_config(
+                                grown_cfg,
+                                unified_memory=self._memory_budget.unified_memory,
+                            )
+                            total_grown = (
+                                grown_budget.shared_weights_bytes
+                                + grown_budget.kv_slot_bytes
+                                + grown_budget.extra_buffers_bytes
+                                + entry.spec.extra_reservation_bytes
+                                + grown_budget.safety_margin_bytes
+                            )
+                            if total_grown > grown_budget.idle_machine_limit_bytes:
+                                raise ResourceLimitError(
+                                    f"Growing n_ctx to {needed_ctx} requires {total_grown} bytes, "
+                                    f"exceeding limit {grown_budget.idle_machine_limit_bytes}."
+                                )
+                            # Safely close & reload once on the single worker thread.
+                            self._backend.close()
+                            self.stats.close_count += 1
+                            with self._lock:
+                                self._config = grown_cfg
+                                self._memory_budget = grown_budget
+                                self._runtime_info = None
+                            runtime = self.ensure_loaded()
+                            self.stats.context_grow_count += 1
+                            self.stats.active_n_ctx = runtime.effective_n_ctx
+                    if required_tokens > runtime.effective_n_ctx:
+                        raise ContextOverflowError(
+                            f"Task {task_id!r} requires {required_tokens} tokens "
+                            f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
+                            f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
+                            details={
+                                "prompt_tokens": prompt_tokens,
+                                "max_new_tokens": entry.spec.max_new_tokens,
+                                "effective_n_ctx": runtime.effective_n_ctx,
+                            },
+                        )
 
                 # Always reset sequence / KV cache state between tasks to guarantee isolation.
                 effective_timeout = entry.spec.timeout_seconds
@@ -610,23 +794,34 @@ class InferenceScheduler:
 
             with self._lock:
                 entry.state = result.status
-                entry.future.set_result(result)
+                if not entry.future.done():
+                    entry.future.set_result(result)
                 if result.status == "completed":
                     self._release_ready_dependents_locked(task_id)
                 else:
                     self._block_dependents_locked(task_id)
+                self._record_terminal_locked(task_id, result.status)
                 self._cv.notify_all()
 
-    def close(self) -> None:
+    def close(self, *, timeout: float = 10.0) -> None:
         with self._lock:
             if self._closed:
                 return
             self._closed = True
-            # Cancel any remaining queued or pending tasks cleanly.
-            for tid in list(self._waiting_queue):
-                ent = self._tasks[tid]
-                if ent.state == "queued":
-                    ent.state = "cancelled"
+            if self._active_task_id is not None:
+                active_ent = self._tasks.get(self._active_task_id)
+                if active_ent is not None:
+                    active_ent.cancel_requested = True
+
+            # Resolve EVERY non-running task (queued, staged-ready, and pending dependents) cleanly.
+            to_cancel = [
+                (tid, ent)
+                for tid, ent in list(self._tasks.items())
+                if ent.state in ("queued", "pending")
+            ]
+            for tid, ent in to_cancel:
+                ent.state = "cancelled"
+                if not ent.future.done():
                     ent.future.set_result(
                         TaskExecutionResult(
                             task_id=tid,
@@ -637,10 +832,22 @@ class InferenceScheduler:
                             safety_margin_bytes=self._memory_budget.safety_margin_bytes,
                         )
                     )
+                self._record_terminal_locked(tid, "cancelled")
+
             self._waiting_queue.clear()
+            self._ready_staging.clear()
+            self._pending_deps.clear()
+            self._dependents.clear()
             self._cv.notify_all()
 
-        self._worker.join(timeout=10.0)
+        self._worker.join(timeout=timeout)
+        if self._worker.is_alive():
+            # Never free native engine state while the worker thread is still running inside backend!
+            with self._lock:
+                self._unavailable = True
+                self.stats.runtime_unavailable = True
+            return
+
         if not self._unavailable:
             self._backend.close()
             self.stats.close_count += 1

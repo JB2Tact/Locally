@@ -182,6 +182,58 @@ class TestCliAndOffline(unittest.TestCase):
             self.assertEqual(oom_report["last_safe_profile"], "P1")
             self.assertEqual(oom_report["stopped_early_at"], "P2")
 
+    def test_sample_host_memory_handles_denied_enumeration_and_stdlib_fallback(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from locally import metrics
+
+        class _DeniedProcess:
+            def __init__(self, _pid: int) -> None:
+                pass
+
+            def memory_info(self):
+                return SimpleNamespace(rss=42_000_000, vms=100_000_000)
+
+            def children(self, recursive: bool = True):
+                raise PermissionError("sysctl denied")
+
+        fake_psutil = SimpleNamespace(
+            Process=_DeniedProcess,
+            virtual_memory=mock.Mock(side_effect=PermissionError("vm denied")),
+            swap_memory=mock.Mock(return_value=SimpleNamespace(used=1_000, total=2_000)),
+        )
+        with mock.patch.object(metrics, "psutil", fake_psutil):
+            snap = metrics.sample_host_memory()
+            self.assertEqual(snap.collector, "psutil")
+            self.assertEqual(snap.rss_bytes, 42_000_000)
+            self.assertIsNone(snap.children_rss_bytes)
+            self.assertFalse(snap.children_rss_available)
+            self.assertIsNone(snap.system_total_bytes)
+            self.assertFalse(snap.system_memory_available)
+            self.assertTrue(snap.swap_memory_available)
+            self.assertTrue(any("children_enumeration_denied" in x for x in snap.limitations))
+            self.assertTrue(any("virtual_memory_denied" in x for x in snap.limitations))
+
+            sampler = metrics.ResourceSampler(interval_ms=50, poll_gpu=False)
+            sampler.mark("test")
+            summary = sampler.summarize()
+            self.assertFalse(summary["monitoring_complete"])
+            self.assertTrue(summary["limitations"])
+
+        # Stdlib fallback keeps unknown current RSS as None (never copies peak_rss_bytes).
+        with mock.patch.object(metrics, "psutil", None), mock.patch.object(
+            metrics, "_sample_darwin_self_memory", return_value=(None, None, None)
+        ):
+            if metrics.sys.platform != "win32":
+                fb = metrics.sample_host_memory()
+                self.assertEqual(fb.collector, "stdlib_fallback")
+                self.assertIsNone(fb.rss_bytes)
+                self.assertIsNone(fb.children_rss_bytes)
+                self.assertIsNotNone(fb.peak_rss_bytes)
+                self.assertGreater(fb.peak_rss_bytes or 0, 0)
+                self.assertFalse(fb.children_rss_available)
+
 
 if __name__ == "__main__":
     unittest.main()

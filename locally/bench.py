@@ -317,7 +317,10 @@ def run_probe(
             "format_valid": format_valid_count,
             "intent_correct": passed_count,
             "qualifies_for_integration": (
-                backend_mode == "live" and passed_count == len(cases) and exit_code == 0
+                backend_mode == "live"
+                and passed_count == len(cases)
+                and exit_code == 0
+                and bool(mem_summary.get("monitoring_complete"))
             ),
         },
         "cases": results,
