@@ -119,6 +119,40 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional cap on number of suite cases (e.g. --limit 12 for a quick live smoke run)",
     )
 
+    p_p4s = sub.add_parser(
+        "phase4-sched",
+        help="Run Phase 4 Section 3 scheduling, logical-role, soak, and alternating P0/P1 benchmarks.",
+    )
+    p_p4s.add_argument(
+        "--mode",
+        choices=("live", "fake"),
+        default="live",
+        help="Execution mode: live local model or simulated FakeBackend",
+    )
+    p_p4s.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path for live mode (defaults to platform hardware config)",
+    )
+    p_p4s.add_argument(
+        "--results-dir",
+        default="results/phase4",
+        help="Parent output directory; writes into a unique phase4-sched-<run_id> subdirectory",
+    )
+    p_p4s.add_argument(
+        "--experiments",
+        nargs="+",
+        default=["idle", "queue", "roles", "soak", "scale"],
+        choices=("idle", "queue", "roles", "soak", "scale"),
+        help="Subset of Section 3 experiments to run (default: idle queue roles soak scale)",
+    )
+    p_p4s.add_argument("--idle-rounds", type=int, default=3, help="Alternating P0/P1 rounds (default: 3)")
+    p_p4s.add_argument("--idle-warm-requests", type=int, default=3, help="Warm requests per idle session (default: 3)")
+    p_p4s.add_argument("--queue-total-tasks", type=int, default=10, help="Tasks per queue depth (default: 10)")
+    p_p4s.add_argument("--roles-total-tasks", type=int, default=10, help="Tasks per role count (default: 10)")
+    p_p4s.add_argument("--soak-tasks", type=int, default=100, help="Total tasks for soak test (default: 100)")
+    p_p4s.add_argument("--max-queue-wait-ms", type=float, default=60000.0, help="Stop condition for queue wait in ms")
+
     # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
     p_one = sub.add_parser("_bench-profile", help=argparse.SUPPRESS)
     p_one.add_argument("--config", required=True)
@@ -210,6 +244,26 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0
+
+        if args.command == "phase4-sched":
+            from locally.phase4_sched import StopConditions, run_phase4_scheduling_suite
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase4_scheduling_suite(
+                project_root=project_root,
+                results_dir=Path(args.results_dir),
+                mode=args.mode,
+                config_path=Path(args.config) if args.config else None,
+                experiments=tuple(args.experiments),
+                idle_rounds=args.idle_rounds,
+                idle_warm_requests=args.idle_warm_requests,
+                queue_total_tasks=args.queue_total_tasks,
+                roles_total_tasks=args.roles_total_tasks,
+                soak_tasks=args.soak_tasks,
+                stop_conditions=StopConditions(max_queue_wait_ms=args.max_queue_wait_ms),
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0 if not summary.get("stopped_early") else 1
 
         config = load_config(args.config)
 
