@@ -81,6 +81,44 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parent output directory; writes into a unique per-run subdirectory without clobbering existing baselines",
     )
 
+    p_p4 = sub.add_parser(
+        "phase4-eval",
+        help="Run the frozen Phase 4 120-case A/B/C/C-select/D/E comparison harness through controller.py.",
+    )
+    p_p4.add_argument(
+        "--suite",
+        default="fixtures/phase4/cases_120.jsonl",
+        help="Path to frozen Phase 4 JSONL suite (default: fixtures/phase4/cases_120.jsonl)",
+    )
+    p_p4.add_argument(
+        "--mode",
+        choices=("live", "fake"),
+        default="live",
+        help="Execution mode: live local model or simulated FakeBackend",
+    )
+    p_p4.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path for live mode (defaults to platform hardware config)",
+    )
+    p_p4.add_argument(
+        "--results-dir",
+        default="results/phase4",
+        help="Parent output directory; always writes into a unique phase4-<run_id> subdirectory",
+    )
+    p_p4.add_argument(
+        "--arms",
+        nargs="+",
+        default=["A", "B", "C", "C-select", "D", "E"],
+        help="Subset of arms to evaluate (default: A B C C-select D E)",
+    )
+    p_p4.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional cap on number of suite cases (e.g. --limit 12 for a quick live smoke run)",
+    )
+
     # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
     p_one = sub.add_parser("_bench-profile", help=argparse.SUPPRESS)
     p_one.add_argument("--config", required=True)
@@ -153,6 +191,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 project_root=project_root,
                 results_dir=Path(args.results_dir),
                 config_path=Path(args.config) if args.config else None,
+            )
+            print(json.dumps(summary, indent=2, sort_keys=True))
+            return 0
+
+        if args.command == "phase4-eval":
+            from locally.phase4_eval import run_phase4_evaluation
+
+            project_root = Path.cwd().resolve()
+            summary = run_phase4_evaluation(
+                project_root=project_root,
+                suite_path=Path(args.suite),
+                results_dir=Path(args.results_dir),
+                mode=args.mode,
+                config_path=Path(args.config) if args.config else None,
+                arms=tuple(args.arms),
+                limit=args.limit,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0

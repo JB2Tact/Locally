@@ -139,7 +139,7 @@ _GROSS_NEGATION_AND_CUE_RES = (
 _NET_CUE_RES = (
     re.compile(r"\bafter\s+refunds?\b"),
     re.compile(r"\b(?:deduct|deducting|subtract|subtracting|minus|less)\s+refunds?\b"),
-    re.compile(r"\b(?:including|with)\s+refund\s+deductions?\b"),
+    re.compile(r"\b(?:include|including|with|apply|applying)\s+refund\s+deductions?\b"),
     re.compile(r"\bnet\b"),
 )
 
