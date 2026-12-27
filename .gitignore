@@ -24,3 +24,4 @@ results/phase2/traces/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+*.code-workspace
