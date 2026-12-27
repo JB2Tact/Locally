@@ -68,12 +68,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_live = sub.add_parser(
         "phase2-live",
-        help="Run the live RTX 3060 Phase 2 A/B/C/D comparison and P1/P0 queue scaling sweep.",
+        help="Run the live Phase 2 A/B/C/D comparison and P1/P0 queue scaling sweep through controller.py.",
+    )
+    p_live.add_argument(
+        "--config",
+        default=None,
+        help="Optional TOML config path (defaults to platform hardware config: local.mac.toml on macOS, local.toml on Windows)",
     )
     p_live.add_argument(
         "--results-dir",
         default="results/phase2",
-        help="Output directory for Phase 2 live artifacts (default: results/phase2)",
+        help="Parent output directory; writes into a unique per-run subdirectory without clobbering existing baselines",
     )
 
     # Internal subcommand used by `bench` to guarantee a fresh OS process per profile.
@@ -147,6 +152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             summary = run_phase2_live_experiment(
                 project_root=project_root,
                 results_dir=Path(args.results_dir),
+                config_path=Path(args.config) if args.config else None,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0
