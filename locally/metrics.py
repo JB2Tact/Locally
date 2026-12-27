@@ -16,7 +16,7 @@ import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 try:
     import psutil  # type: ignore[import-not-found]
@@ -635,4 +635,52 @@ def build_reproducibility_metadata(
         "dependencies": collect_dependency_versions(),
         "requested_accelerator": accelerator,
         "sample_interval_ms": sample_interval_ms,
+    }
+
+
+def summarize_stage_bottlenecks(
+    timing_rows: Sequence[dict[str, float]],
+) -> dict[str, Any]:
+    """Aggregate per-stage latency breakdowns to identify optimization bottlenecks (D12)."""
+    import statistics as _stats
+
+    valid_rows = [r for r in timing_rows if isinstance(r, dict) and r]
+    if not valid_rows:
+        return {"samples": 0, "dominant_stage": None, "stages": {}}
+
+    per_stage: dict[str, list[float]] = {}
+    for row in valid_rows:
+        for k, v in row.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                per_stage.setdefault(k, []).append(float(v))
+
+    total_sum = sum(per_stage.get("total_ms", []))
+    non_total_sum = sum(
+        sum(vals) for k, vals in per_stage.items() if k != "total_ms"
+    )
+    denom = total_sum if total_sum > 0 else non_total_sum
+
+    stages_out: dict[str, dict[str, Any]] = {}
+    dominant_stage: str | None = None
+    dominant_ms = -1.0
+
+    for k in sorted(per_stage.keys()):
+        vals = per_stage[k]
+        s_total = sum(vals)
+        pct = round((s_total / denom) * 100.0, 2) if denom > 0 else 0.0
+        stages_out[k] = {
+            "count": len(vals),
+            "median_ms": round(_stats.median(vals), 3),
+            "max_ms": round(max(vals), 3),
+            "total_ms": round(s_total, 3),
+            "pct_of_total": pct,
+        }
+        if k != "total_ms" and s_total > dominant_ms:
+            dominant_ms = s_total
+            dominant_stage = k
+
+    return {
+        "samples": len(valid_rows),
+        "dominant_stage": dominant_stage,
+        "stages": stages_out,
     }

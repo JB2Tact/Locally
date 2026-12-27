@@ -18,10 +18,10 @@ import threading
 import time
 from collections import OrderedDict, deque
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Sequence
 
-from locally.config import AppConfig
+from locally.config import AppConfig, calculate_context_size
 from locally.errors import (
     ContextOverflowError,
     GenerationTimeoutError,
@@ -150,6 +150,8 @@ class SchedulerStats:
     headroom_pause_count: int = 0
     runtime_unavailable: bool = False
     safety_margin_bytes: int = 0
+    context_grow_count: int = 0
+    active_n_ctx: int = 0
 
 
 @dataclass
@@ -175,6 +177,9 @@ class InferenceScheduler:
         max_retained_history: int = 64,
         memory_budget: MemoryBudget | None = None,
         headroom_provider: Callable[[], HeadroomSnapshot] | None = None,
+        dynamic_ctx_sizing: bool = False,
+        min_ctx: int = 256,
+        max_ctx: int = 8192,
     ) -> None:
         if max_waiting < 1:
             raise ValueError("max_waiting must be >= 1.")
@@ -183,6 +188,8 @@ class InferenceScheduler:
             raise ValueError("max_outstanding must be >= max_waiting.")
         if max_retained_history < 1:
             raise ValueError("max_retained_history must be >= 1.")
+        if min_ctx < 256 or max_ctx < min_ctx:
+            raise ValueError("Require 256 <= min_ctx <= max_ctx.")
         self._backend = backend
         self._config = config
         self._max_waiting = max_waiting
@@ -190,6 +197,9 @@ class InferenceScheduler:
         self._max_retained_history = max_retained_history
         self._memory_budget = memory_budget or MemoryBudget.for_config(config)
         self._headroom_provider = headroom_provider
+        self._dynamic_ctx_sizing = dynamic_ctx_sizing
+        self._min_ctx = min_ctx
+        self._max_ctx = max(max_ctx, config.inference.n_ctx)
 
         self._lock = threading.RLock()
         self._cv = threading.Condition(self._lock)
@@ -266,6 +276,7 @@ class InferenceScheduler:
                 info = self._backend.load(self._config)
                 self._runtime_info = info
                 self.stats.load_count += 1
+                self.stats.active_n_ctx = info.effective_n_ctx
             return self._runtime_info
 
     def _validate_task_batch_dag(self, specs: Sequence[ScheduledTaskSpec]) -> None:
@@ -637,16 +648,63 @@ class InferenceScheduler:
                 prompt_tokens = self._backend.count_tokens(entry.spec.messages)
                 required_tokens = prompt_tokens + entry.spec.max_new_tokens
                 if required_tokens > runtime.effective_n_ctx:
-                    raise ContextOverflowError(
-                        f"Task {task_id!r} requires {required_tokens} tokens "
-                        f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
-                        f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
-                        details={
-                            "prompt_tokens": prompt_tokens,
-                            "max_new_tokens": entry.spec.max_new_tokens,
-                            "effective_n_ctx": runtime.effective_n_ctx,
-                        },
-                    )
+                    if self._dynamic_ctx_sizing:
+                        # D08: Session / grow-only 256-aligned n_ctx growth up to max_ctx.
+                        needed_ctx = calculate_context_size(
+                            prompt_tokens,
+                            entry.spec.max_new_tokens,
+                            min_ctx=self._min_ctx,
+                            max_ctx=self._max_ctx,
+                        )
+                        if needed_ctx > runtime.effective_n_ctx:
+                            new_batch = min(self._config.inference.n_batch, needed_ctx)
+                            new_ubatch = min(self._config.inference.n_ubatch, new_batch)
+                            grown_cfg = replace(
+                                self._config,
+                                inference=replace(
+                                    self._config.inference,
+                                    n_ctx=needed_ctx,
+                                    n_batch=new_batch,
+                                    n_ubatch=new_ubatch,
+                                ),
+                            )
+                            grown_budget = MemoryBudget.for_config(
+                                grown_cfg,
+                                unified_memory=self._memory_budget.unified_memory,
+                            )
+                            total_grown = (
+                                grown_budget.shared_weights_bytes
+                                + grown_budget.kv_slot_bytes
+                                + grown_budget.extra_buffers_bytes
+                                + entry.spec.extra_reservation_bytes
+                                + grown_budget.safety_margin_bytes
+                            )
+                            if total_grown > grown_budget.idle_machine_limit_bytes:
+                                raise ResourceLimitError(
+                                    f"Growing n_ctx to {needed_ctx} requires {total_grown} bytes, "
+                                    f"exceeding limit {grown_budget.idle_machine_limit_bytes}."
+                                )
+                            # Safely close & reload once on the single worker thread.
+                            self._backend.close()
+                            self.stats.close_count += 1
+                            with self._lock:
+                                self._config = grown_cfg
+                                self._memory_budget = grown_budget
+                                self._runtime_info = None
+                            runtime = self.ensure_loaded()
+                            self.stats.context_grow_count += 1
+                            self.stats.active_n_ctx = runtime.effective_n_ctx
+                    if required_tokens > runtime.effective_n_ctx:
+                        raise ContextOverflowError(
+                            f"Task {task_id!r} requires {required_tokens} tokens "
+                            f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
+                            f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
+                            details={
+                                "prompt_tokens": prompt_tokens,
+                                "max_new_tokens": entry.spec.max_new_tokens,
+                                "effective_n_ctx": runtime.effective_n_ctx,
+                            },
+                        )
 
                 # Always reset sequence / KV cache state between tasks to guarantee isolation.
                 effective_timeout = entry.spec.timeout_seconds

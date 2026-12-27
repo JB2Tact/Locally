@@ -26,7 +26,11 @@ from locally.controller import (
 )
 from locally.inference.base import ChatMessage
 from locally.inference.fake import FakeBackend
-from locally.metrics import ResourceSampler, build_reproducibility_metadata
+from locally.metrics import (
+    ResourceSampler,
+    build_reproducibility_metadata,
+    summarize_stage_bottlenecks,
+)
 from locally.offline_guard import block_python_network
 from locally.roles import BoundedObservation
 from locally.scheduler import InferenceScheduler, ScheduledTaskSpec
@@ -542,6 +546,7 @@ def run_phase2_simulated_suite(
                                 "model_profile": "fake-P1-2048",
                                 "role": "planner+reviewer" if enable_rev else "planner",
                                 "total_ms": round(dt_ms, 2),
+                                "stage_timings_ms": out.stage_timings_ms,
                                 "model_calls": out.model_calls,
                                 "expected_status": exp_status,
                                 "actual_status": out.status,
@@ -670,6 +675,9 @@ def run_phase2_simulated_suite(
             "swap_growth_bytes": abcd_mem["swap_growth_bytes"],
         },
         "ledger_row_count": len(ledger_rows),
+        "stage_bottlenecks": summarize_stage_bottlenecks(
+            [r["stage_timings_ms"] for r in ledger_rows if r.get("stage_timings_ms")]
+        ),
         "restart_receipt": restart_receipt,
         "scaling": scaling,
         "stress_t13": stress,

@@ -308,6 +308,98 @@ class TestPhase3LiveAndRuntime(unittest.TestCase):
             finally:
                 backend3.close()
 
+    def test_d08_grow_only_dynamic_ctx_sizing_and_d12_stage_bottleneck_summary(self) -> None:
+        from locally.errors import ContextOverflowError
+        from locally.metrics import summarize_stage_bottlenecks
+        from locally.scheduler import ScheduledTaskSpec
+
+        # Start at small 512 context with dynamic_ctx_sizing=True up to max_ctx=2048.
+        cfg_small = build_fake_config(REPO_ROOT, n_ctx=512, n_batch=256, n_ubatch=128)
+        backend = FakeBackend()
+        sched = InferenceScheduler(
+            backend=backend,
+            config=cfg_small,
+            dynamic_ctx_sizing=True,
+            min_ctx=256,
+            max_ctx=2048,
+        )
+        try:
+            # 1. Small prompt (~20 tokens + 96 output = 116 <= 512): no reload beyond initial load.
+            r1 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="d08-small",
+                    workspace_id="ws-d08",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short prompt"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r1.status, "completed")
+            self.assertEqual(sched.stats.load_count, 1)
+            self.assertEqual(sched.stats.context_grow_count, 0)
+            self.assertEqual(sched.stats.active_n_ctx, 512)
+
+            # 2. Larger prompt (~600 tokens + 96 output = ~700 -> 256-aligned 768): grows ONCE cleanly!
+            med_text = "word " * 600
+            r2 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="d08-grow",
+                    workspace_id="ws-d08",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content=med_text),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r2.status, "completed")
+            self.assertEqual(sched.stats.load_count, 2)
+            self.assertEqual(sched.stats.context_grow_count, 1)
+            self.assertEqual(sched.stats.active_n_ctx % 256, 0)
+            self.assertGreaterEqual(sched.stats.active_n_ctx, 768)
+            grown_ctx = sched.stats.active_n_ctx
+
+            # 3. Subsequent small prompt reuses grown_ctx (grow-only, zero thrashing!).
+            r3 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="d08-reuse",
+                    workspace_id="ws-d08",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short again"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r3.status, "completed")
+            self.assertEqual(sched.stats.load_count, 2)
+            self.assertEqual(sched.stats.context_grow_count, 1)
+            self.assertEqual(sched.stats.active_n_ctx, grown_ctx)
+
+            # 4. Prompt exceeding max_ctx=2048 fails cleanly with ContextOverflowError and NO extra load.
+            huge_text = "word " * 2500
+            r4 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="d08-overflow",
+                    workspace_id="ws-d08",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content=huge_text),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r4.status, "failed")
+            self.assertIsInstance(r4.error, ContextOverflowError)
+            self.assertEqual(sched.stats.load_count, 2)
+        finally:
+            sched.close()
+
+        # D12 bottleneck aggregation check.
+        bneck = summarize_stage_bottlenecks(
+            [
+                {"snapshot_ms": 2.0, "planner_ms": 120.0, "calculation_ms": 5.0, "checker_ms": 4.0, "total_ms": 135.0},
+                {"snapshot_ms": 3.0, "planner_ms": 140.0, "calculation_ms": 6.0, "checker_ms": 5.0, "total_ms": 160.0},
+            ]
+        )
+        self.assertEqual(bneck["dominant_stage"], "planner_ms")
+        self.assertEqual(bneck["samples"], 2)
+        self.assertGreater(bneck["stages"]["planner_ms"]["pct_of_total"], 80.0)
+
 
 if __name__ == "__main__":
     unittest.main()

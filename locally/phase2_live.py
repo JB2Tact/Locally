@@ -35,7 +35,11 @@ from locally.controller import (
 from locally.errors import OutputValidationError
 from locally.inference.base import ChatMessage, InferenceBackend
 from locally.inference.embedded import EmbeddedLlamaBackend
-from locally.metrics import ResourceSampler, build_reproducibility_metadata
+from locally.metrics import (
+    ResourceSampler,
+    build_reproducibility_metadata,
+    summarize_stage_bottlenecks,
+)
 from locally.offline_guard import block_python_network
 from locally.roles import (
     APPROVED_SALES_HEADERS,
@@ -1043,6 +1047,9 @@ def run_phase2_live_experiment(
         "condition_B": _cond_summary("B"),
         "condition_C": _cond_summary("C"),
         "condition_D": _cond_summary("D"),
+        "stage_bottlenecks": summarize_stage_bottlenecks(
+            [r["stage_timings_ms"] for r in ledger_rows if r.get("stage_timings_ms")]
+        ),
         "abcd_scheduler_stats": abcd_stats,
         "abcd_memory": {
             "peak_host_rss_bytes": abcd_mem["peak_process_rss_bytes"],
