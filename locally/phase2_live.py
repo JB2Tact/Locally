@@ -53,18 +53,16 @@ from locally.store import LocallyStore
 from locally.tools.sales import SalesRule, sha256_file
 
 LIVE_GROUP_GRAMMAR = r'''
-root ::= "{" ws "\"quote\"" ws ":" ws str-or-null "," ws "\"group\"" ws ":" ws group-val ws "}"
-str-or-null ::= "null" | string
+root ::= "{" ws "\"group\"" ws ":" ws ( "null" "," ws "\"quote\"" ws ":" ws "null" | group-val "," ws "\"quote\"" ws ":" ws string ) ws "}"
+group-val ::= "\"Region\"" | "\"Product\""
 string ::= "\"" ([^"\\\n\r] | "\\" ["\\/bfnrt])* "\""
-group-val ::= "\"Region\"" | "\"Product\"" | "null"
 ws ::= [ \t\n]*
 '''.strip()
 
 LIVE_METRIC_GRAMMAR = r'''
-root ::= "{" ws "\"quote\"" ws ":" ws str-or-null "," ws "\"metric\"" ws ":" ws metric-val ws "}"
-str-or-null ::= "null" | string
+root ::= "{" ws "\"metric\"" ws ":" ws ( "null" "," ws "\"quote\"" ws ":" ws "null" | metric-val "," ws "\"quote\"" ws ":" ws string ) ws "}"
+metric-val ::= "\"gross\"" | "\"net\""
 string ::= "\"" ([^"\\\n\r] | "\\" ["\\/bfnrt])* "\""
-metric-val ::= "\"gross\"" | "\"net\"" | "null"
 ws ::= [ \t\n]*
 '''.strip()
 
@@ -77,27 +75,25 @@ ws ::= [ \t\n]*
 '''.strip()
 
 LIVE_PLANNER_GROUP_PROMPT = (
-    "Determine whether the user request and notes specify a single consistent grouping dimension: Region or Product.\n"
+    "Determine whether the Request and Notes specify a single consistent grouping dimension: Region or Product.\n"
     "Rules:\n"
-    '- Any noun or adjective referring to region maps to "Region".\n'
-    '- Any noun or adjective referring to product maps to "Product".\n'
-    "- Copy the exact substring from the text into quote, or use null if neither Region nor Product is mentioned.\n"
-    "- If two parts of the text contradict each other (one asks for Region and another asks for Product), set group to null.\n"
-    "- If quote is null, group MUST be null. Do not guess or assume defaults.\n"
-    "Return only JSON with keys: quote, group."
+    '- Any noun or adjective referring to region (e.g. Region, regional, per region) maps to "Region".\n'
+    '- Any noun or adjective referring to product (e.g. Product, each product, product line) maps to "Product".\n'
+    '- If neither Region nor Product is mentioned, OR if two parts contradict each other (one asks for Region and another asks for Product), output {"group": null, "quote": null}.\n'
+    "- Otherwise output the chosen group and copy the exact short phrase from the Request or Notes that specifies that group into quote.\n"
+    "Return only JSON."
 )
 
 LIVE_PLANNER_METRIC_PROMPT = (
-    "Determine whether the user request and notes specify a single consistent sales metric: gross or net.\n"
+    "Determine whether the Request and Notes specify a single consistent sales metric: gross or net.\n"
     "Definitions:\n"
-    '- "gross": sales before refunds (gross / pre-refund / prior to refunds).\n'
-    '- "net": sales after refunds (net / deducting or subtracting refunds).\n'
+    '- "gross": sales before refunds (gross sales, prior to refunds, pre-refund, without deducting refunds, excluding refund deductions).\n'
+    '- "net": sales after refunds (net sales, after refunds, subtract/deduct refunds, minus/less refunds — including instructions like "sum Gross, then subtract refunds").\n'
     "Rules:\n"
-    "- Copy the exact substring from the text into quote, or use null if the metric is not stated.\n"
-    '- Plain "sales", "revenue", or "report" alone does NOT state gross or net; in that case metric MUST be null.\n'
-    "- If two parts of the text contradict each other (one asks for gross/before refunds and another asks for net/deducting refunds), set metric to null.\n"
-    "- If quote is null, metric MUST be null. Do not guess or assume defaults.\n"
-    "Return only JSON with keys: quote, metric."
+    '- Plain "sales", "revenue", or "report" alone does NOT state gross or net; output {"metric": null, "quote": null}.\n'
+    '- If two parts contradict each other (one asks for gross/before refunds and another asks for net/deducting refunds), output {"metric": null, "quote": null}.\n'
+    "- Otherwise output the chosen metric and copy the exact short phrase from the Request or Notes that specifies that metric (NOT the generic request title) into quote.\n"
+    "Return only JSON."
 )
 
 LIVE_REVIEWER_PROMPT = (
@@ -206,10 +202,10 @@ def _run_live_quote_planner(
 ) -> PlannerStrategyResult:
     """Run EXP6b two-call quote-grounded planner with per-observation attribution and polarity checks (R9)."""
     if observations:
-        obs_text = "\n".join(f"[{o.obs_id}] {o.text}" for o in observations)
-        user_block = f"{goal}\nNotes:\n{obs_text}"
+        obs_text = "\n".join(f"- {o.text}" for o in observations)
+        user_block = f"Request: {goal}\nNotes:\n{obs_text}"
     else:
-        user_block = goal
+        user_block = f"Request: {goal}\nNotes:\n(none)"
 
     g_res = scheduler.submit(
         ScheduledTaskSpec(

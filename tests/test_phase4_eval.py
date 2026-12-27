@@ -236,6 +236,57 @@ class TestPhase4EvaluationSuiteAndHarness(unittest.TestCase):
             self.assertIn("C_select_vs_B", summary["paired_comparisons"])
             self.assertIn("stage_bottlenecks", summary)
 
+    def test_coupled_decision_first_gbnf_grammars_and_prompt_formatting(self) -> None:
+        from locally.phase2_live import (
+            LIVE_GROUP_GRAMMAR,
+            LIVE_METRIC_GRAMMAR,
+            _run_live_quote_planner,
+        )
+        from locally.config import build_fake_config
+        from locally.roles import BoundedObservation
+        from locally.scheduler import InferenceScheduler
+
+        # Decision key must precede quote key and couple null syntactically so {value: non-null, quote: null} is impossible.
+        self.assertLess(LIVE_GROUP_GRAMMAR.index('\\"group\\"'), LIVE_GROUP_GRAMMAR.index('\\"quote\\"'))
+        self.assertIn('"null" "," ws "\\"quote\\"" ws ":" ws "null"', LIVE_GROUP_GRAMMAR)
+        self.assertLess(LIVE_METRIC_GRAMMAR.index('\\"metric\\"'), LIVE_METRIC_GRAMMAR.index('\\"quote\\"'))
+        self.assertIn('"null" "," ws "\\"quote\\"" ws ":" ws "null"', LIVE_METRIC_GRAMMAR)
+
+        captured_prompts: list[str] = []
+
+        def _capture_responder(messages: Sequence[ChatMessage]) -> tuple[str, str]:
+            captured_prompts.append(messages[1].content)
+            return _phase4_fake_responder(messages)
+
+        cfg = build_fake_config(REPO_ROOT)
+        sched = InferenceScheduler(backend=FakeBackend(responder=_capture_responder), config=cfg, max_waiting=4)
+        try:
+            obs = [
+                BoundedObservation(
+                    obs_id="obs-p4-046-1",
+                    start_ms=2000,
+                    end_ms=5000,
+                    text="For each product, deduct refunds from sales to compute net earnings.",
+                    workspace_id="ws-test",
+                    annotation_trusted=False,
+                )
+            ]
+            res = _run_live_quote_planner(
+                scheduler=sched,
+                workspace_id="ws-test",
+                run_tag="gbnf-check",
+                goal="Prepare the weekly product report.",
+                observations=obs,
+            )
+            self.assertEqual(res.status, "ok")
+            self.assertEqual(res.decision.kind, "plan")
+            self.assertEqual(res.decision.group, "Product")
+            self.assertEqual(res.decision.metric, "net")
+            self.assertEqual(res.decision.evidence_ids, ("obs-p4-046-1",))
+            self.assertTrue(all(p.startswith("Request: ") and "[obs-p4-046-1]" not in p for p in captured_prompts))
+        finally:
+            sched.close()
+
 
 if __name__ == "__main__":
     unittest.main()
