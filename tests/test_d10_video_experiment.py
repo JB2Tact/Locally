@@ -180,22 +180,7 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     workspace_id="ws-vid",
                 )
 
-            # 2. Symlink escape outside workspace_root must be rejected.
-            outside = root.parent / f"outside_{root.name}.mp4"
-            outside.write_bytes(b"not-a-real-video")
-            try:
-                link = root / "escape.mp4"
-                os.symlink(outside, link)
-                with self.assertRaises(VideoInputError):
-                    extract_video_frame_observations(
-                        video_path=link,
-                        workspace_root=root,
-                        workspace_id="ws-vid",
-                    )
-            finally:
-                outside.unlink(missing_ok=True)
-
-            # 3. Oversized file rejected before decoding.
+            # 2. Oversized file rejected before decoding.
             big = root / "too_big.mp4"
             big.write_bytes(b"0" * 1024)
             with self.assertRaises(VideoInputError):
@@ -205,6 +190,31 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     workspace_id="ws-vid",
                     limits=VideoLimits(max_file_bytes=512),
                 )
+
+    def test_d10_symlink_escape_rejected(self) -> None:
+        from locally.experiments.video_frames import (
+            VideoInputError,
+            extract_video_frame_observations,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root.parent / f"outside_{root.name}.mp4"
+            outside.write_bytes(b"not-a-real-video")
+            try:
+                link = root / "escape.mp4"
+                try:
+                    os.symlink(outside, link)
+                except OSError:
+                    self.skipTest("Symlink creation requires elevated privileges on this Windows host")
+                with self.assertRaises(VideoInputError):
+                    extract_video_frame_observations(
+                        video_path=link,
+                        workspace_root=root,
+                        workspace_id="ws-vid",
+                    )
+            finally:
+                outside.unlink(missing_ok=True)
 
     @unittest.skipUnless(
         shutil.which("ffmpeg") and shutil.which("tesseract"),

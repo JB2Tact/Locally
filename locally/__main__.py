@@ -210,6 +210,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "status": outcome.status,
                 "reason": outcome.reason,
                 "model_calls": outcome.model_calls,
+                "rule": (
+                    {"group": outcome.rule.group, "metric": outcome.rule.metric}
+                    if outcome.rule is not None
+                    else None
+                ),
                 "published_path": str(outcome.published_path) if outcome.published_path else None,
                 "receipt_path": str(outcome.receipt_path) if outcome.receipt_path else None,
                 "receipt": outcome.receipt,

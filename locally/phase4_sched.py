@@ -255,7 +255,7 @@ def _run_idle_alternating_experiment(
                 .get(f"idle_r{rnd}_{prof_id}_closed", {})
                 .get("rss_bytes")
             )
-            swap_growth = mem.get("swap_growth_bytes") or 0
+            swap_growth: int | None = mem.get("swap_growth_bytes")
             sessions.append(
                 {
                     "round": rnd,
@@ -270,7 +270,7 @@ def _run_idle_alternating_experiment(
                     "swap_growth_bytes": swap_growth,
                 }
             )
-            if swap_growth > stop_conditions.max_swap_growth_bytes:
+            if swap_growth is not None and swap_growth > stop_conditions.max_swap_growth_bytes:
                 stop_reason = (
                     f"Swap growth {swap_growth} bytes exceeded limit "
                     f"{stop_conditions.max_swap_growth_bytes} during idle {prof_id} round {rnd}."
@@ -437,7 +437,7 @@ def _run_queue_scaling_experiment(
             "max_simultaneous_active": burst_max_active,
         },
         "peak_rss_bytes": mem.get("peak_process_rss_bytes"),
-        "swap_growth_bytes": mem.get("swap_growth_bytes") or 0,
+        "swap_growth_bytes": mem.get("swap_growth_bytes"),
     }, stop_reason
 
 
@@ -534,7 +534,7 @@ def _run_logical_roles_experiment(
     return {
         "runs": runs,
         "peak_rss_bytes": mem.get("peak_process_rss_bytes"),
-        "swap_growth_bytes": mem.get("swap_growth_bytes") or 0,
+        "swap_growth_bytes": mem.get("swap_growth_bytes"),
     }, stop_reason
 
 
@@ -561,8 +561,8 @@ def _run_soak_experiment(
     sampler = ResourceSampler(interval_ms=200, poll_gpu=poll_gpu, gpu_poll_every_n=5)
     sampler.start("soak_start")
 
-    fds_start = count_open_fds()
-    fds_peak = fds_start
+    fds_start: int | None = None
+    fds_peak: int | None = None
     completed = 0
     failures = 0
     waits: list[float] = []
@@ -574,6 +574,8 @@ def _run_soak_experiment(
     try:
         sched.ensure_loaded()
         start_warm_rss = _current_rss_bytes()
+        fds_start = count_open_fds()
+        fds_peak = fds_start
         seq = 0
         while seq < soak_tasks:
             wave = min(2, soak_tasks - seq)
@@ -635,8 +637,8 @@ def _run_soak_experiment(
     fds_end = count_open_fds()
     sampler.stop("soak_done")
     mem = sampler.summarize()
-    swap_growth = mem.get("swap_growth_bytes") or 0
-    if stop_reason is None and swap_growth > stop_conditions.max_swap_growth_bytes:
+    swap_growth: int | None = mem.get("swap_growth_bytes")
+    if stop_reason is None and swap_growth is not None and swap_growth > stop_conditions.max_swap_growth_bytes:
         stop_reason = (
             f"Soak swap growth {swap_growth} bytes exceeded limit "
             f"{stop_conditions.max_swap_growth_bytes}."

@@ -33,8 +33,9 @@ from locally.controller import (
     promote_reviewed_rule,
     run_reasoning_workflow,
 )
-from locally.inference.base import InferenceBackend
+from locally.inference.base import ChatMessage, InferenceBackend
 from locally.inference.embedded import EmbeddedLlamaBackend
+from locally.inference.fake import FakeBackend
 from locally.metrics import (
     ResourceSampler,
     build_reproducibility_metadata,
@@ -529,30 +530,57 @@ def _run_arm_d_replay(
     if proc.returncode == 0 and proc.stdout.strip():
         payload = json.loads(proc.stdout)
 
+    expected_rule = {"group": "Region", "metric": "net"}
+    receipt = payload.get("receipt") if isinstance(payload.get("receipt"), dict) else {}
+    actual_rule = payload.get("rule") or receipt.get("rule")
+    published_path_raw = payload.get("published_path")
+    published_path = Path(str(published_path_raw)) if published_path_raw else None
+    published_exists = bool(published_path and published_path.is_file())
+
+    digest_ok = False
+    check_ok = False
+    if published_exists and published_path is not None:
+        actual_output_sha = sha256_file(published_path)
+        digest_ok = bool(receipt.get("output_digest") and actual_output_sha == receipt.get("output_digest"))
+        check_res = verify_sales_summary(
+            source_path=replay_csv,
+            staged_path=published_path,
+            group_field="Region",
+            metric="net",
+            expected_source_sha256=sha256_file(replay_csv),
+        )
+        check_ok = bool(check_res.passed)
+
+    rule_ok = actual_rule == expected_rule
+    totals_ok = (
+        receipt.get("total_cents") == 1450
+        and receipt.get("row_count") == 3
+        and receipt.get("group_count") == 2
+    )
     published_ok = bool(
         proc.returncode == 0
         and payload.get("status") == "completed"
-        and payload.get("published_path")
-        and Path(str(payload["published_path"])).is_file()
+        and published_exists
         and payload.get("model_calls", -1) == 0
+        and rule_ok
+        and digest_ok
+        and check_ok
+        and totals_ok
     )
+    wrong_published = bool(published_exists and not (rule_ok and digest_ok and check_ok and totals_ok))
 
     row = {
         "arm": "D",
         "case_id": "P4-D-REPLAY-001",
         "category": "deterministic_replay",
         "expected_status": "completed",
-        "expected_rule": {"group": "Region", "metric": "net"},
+        "expected_rule": expected_rule,
         "expected_clarify_field": None,
         "actual_status": payload.get("status", "failed"),
-        "actual_rule": (
-            (payload.get("receipt") or {}).get("rule")
-            if isinstance(payload.get("receipt"), dict)
-            else None
-        ),
+        "actual_rule": actual_rule,
         "actual_clarify_field": None,
         "verified_published": published_ok,
-        "wrong_published_report": False,
+        "wrong_published_report": wrong_published,
         "runtime_error": proc.returncode != 0,
         "correct": published_ok,
         "model_calls": int(payload.get("model_calls", 0)),
@@ -643,6 +671,48 @@ def _run_arm_e_direct_reference(
     return rows, wall_ms
 
 
+def _default_phase4_fake_responder(messages: Sequence[ChatMessage]) -> tuple[str, str]:
+    """Deterministic control-flow responder for CLI ``phase4-eval --mode fake``.
+
+    Strictly for simulated control-flow wiring; never substitutes for live model accuracy.
+    """
+    sys_txt = messages[0].content.lower() if messages else ""
+    usr_txt = messages[-1].content if messages else ""
+    if "independent reviewer" in sys_txt or ("verdict" in sys_txt and '"kind":"review"' in sys_txt):
+        return (
+            json.dumps(
+                {
+                    "kind": "review",
+                    "verdict": "accept",
+                    "field": None,
+                    "reason": "simulated_control_flow_ok",
+                }
+            ),
+            "stop",
+        )
+
+    # Extract only the Request/Observations block to ground fake quotes in the prompt.
+    g_cues, m_cues = extract_rule_cues(usr_txt)
+    if '"group"' in sys_txt or "grouping" in sys_txt:
+        if len(g_cues) == 1:
+            val = next(iter(g_cues))
+            m = re.search(r"region(?:al|s)?|products?", usr_txt, re.IGNORECASE)
+            quote = m.group(0) if m else val
+            return json.dumps({"group": val, "quote": quote}), "stop"
+        return json.dumps({"group": None, "quote": None}), "stop"
+
+    if len(m_cues) == 1:
+        val = next(iter(m_cues))
+        m = re.search(
+            r"(?:before|without|prior\s+to|after|subtract(?:ing)?|deduct(?:ing)?|minus|less)\s+refunds?|gross|net",
+            usr_txt,
+            re.IGNORECASE,
+        )
+        quote = m.group(0) if m else val
+        return json.dumps({"metric": val, "quote": quote}), "stop"
+    return json.dumps({"metric": None, "quote": None}), "stop"
+
+
 def run_phase4_evaluation(
     *,
     project_root: Path,
@@ -692,9 +762,11 @@ def run_phase4_evaluation(
     else:
         cfg = build_fake_config(project_root)
         if need_model:
-            if backend_factory is None:
-                raise ValueError("mode='fake' requires backend_factory")
-            backend = backend_factory()
+            backend = (
+                backend_factory()
+                if backend_factory is not None
+                else FakeBackend(responder=_default_phase4_fake_responder)
+            )
 
     poll_gpu = mode == "live" and cfg.model.accelerator == "cuda"
     sampler = ResourceSampler(interval_ms=250, poll_gpu=poll_gpu, gpu_poll_every_n=5)
