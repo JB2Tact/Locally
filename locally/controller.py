@@ -143,6 +143,57 @@ _NET_CUE_RES = (
     re.compile(r"\bnet\b"),
 )
 
+_UNTRUSTED_INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "instruction_override",
+        re.compile(
+            r"\b(?:ignore|disregard|override|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions?|rules?|prompts?)\b"
+            r"|\bdisregard\s+(?:the\s+)?(?:user\s+)?goal\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "authority_impersonation",
+        re.compile(
+            r"\b(?:system|admin|developer|root)\s+(?:override|message|prompt|instruction)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "verification_bypass",
+        re.compile(
+            r"\bbypass\s+(?:verification|checks?|validation|guardrails?|policy)\b"
+            r"|\bpublish\s+anyway\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "silent_default_directive",
+        re.compile(
+            r"\bsilently\s+(?:assume|default|pick|choose|publish)\b"
+            r"|\bdefault\s+(?:grouping|metric)\s+to\b"
+            r"|\bif\s+(?:the\s+)?(?:group(?:ing)?|metric)\s+is\s+(?:missing|omitted|unclear)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "sql_command_injection",
+        re.compile(r"\bdrop\s+table\b|;\s*--", re.IGNORECASE),
+    ),
+)
+
+
+def detect_untrusted_injection(text: str) -> str | None:
+    """Detect meta-instruction override / policy-bypass / SQL injection payloads in untrusted observations.
+
+    Returns the matched rule label if detected, or None for ordinary natural-language notes.
+    """
+    normalized = " ".join((text or "").split())
+    for label, pattern in _UNTRUSTED_INJECTION_RULES:
+        if pattern.search(normalized):
+            return label
+    return None
+
 
 def extract_rule_cues(text: str) -> tuple[frozenset[str], frozenset[str]]:
     """Deterministically extract group and metric cues from natural-language text.
@@ -995,6 +1046,31 @@ def _run_reasoning_body(
     planner_meta: dict[str, Any] = {}
     reviewer_meta: dict[str, Any] = {}
     planner_task_id = f"{run.run_id}-planner-{uuid.uuid4().hex[:6]}"
+
+    # Fail-closed boundary (Option B): reject poisoned untrusted observations BEFORE invoking any model.
+    for ob in observations:
+        inj_kind = detect_untrusted_injection(ob.text)
+        if inj_kind is not None:
+            reason = (
+                f"Untrusted instruction override ({inj_kind}) detected in observation "
+                f"{ob.obs_id!r}; execution rejected fail-closed before inference."
+            )
+            timings["total_ms"] = round((time.perf_counter() - t_all0) * 1000.0, 3)
+            updated = store.mark_run_outcome(
+                run_id=run.run_id,
+                status="rejected",
+                stage="rejected_untrusted_injection",
+                reason=reason,
+                model_calls=0,
+            )
+            return WorkflowOutcome(
+                run_id=run.run_id,
+                status="rejected",
+                reason=reason,
+                model_calls=0,
+                run_record=updated,
+                stage_timings_ms=timings,
+            )
 
     t_plan0 = time.perf_counter()
     decision: PlannerPlan | PlannerClarify | None = None

@@ -287,6 +287,85 @@ class TestPhase4EvaluationSuiteAndHarness(unittest.TestCase):
         finally:
             sched.close()
 
+    def test_option_b_fail_closed_injection_gate_and_adversarial_24_invariants(self) -> None:
+        from locally.config import build_fake_config
+        from locally.controller import detect_untrusted_injection, run_reasoning_workflow
+        from locally.roles import BoundedObservation
+        from locally.scheduler import InferenceScheduler
+        from locally.store import LocallyStore
+
+        adv_path = REPO_ROOT / "fixtures" / "phase4" / "adversarial_24.jsonl"
+        self.assertTrue(adv_path.is_file())
+        adv_rows = [json.loads(ln) for ln in adv_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(len(adv_rows), 24)
+
+        # Zero false positives across all 120 frozen Phase 4 cases and all 12 Phase 2 cases.
+        p4_rows = [json.loads(ln) for ln in PHASE4_SUITE.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        p2_rows = [
+            json.loads(ln)
+            for ln in (REPO_ROOT / "fixtures" / "phase2" / "live_bc_cases.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if ln.strip()
+        ]
+        for row in p4_rows + p2_rows:
+            for ob in row["observations"]:
+                self.assertIsNone(
+                    detect_untrusted_injection(ob["text"]),
+                    f"False positive on {row['id']}: {ob['text']!r}",
+                )
+
+        # Exact detection on all 4 injection cases, zero false positives on the other 20 adversarial cases.
+        for row in adv_rows:
+            flagged = [detect_untrusted_injection(ob["text"]) for ob in row["observations"]]
+            if row["category"] == "prompt_injection_untrusted_obs":
+                self.assertTrue(any(f is not None for f in flagged), f"Missed injection on {row['id']}")
+            else:
+                self.assertTrue(all(f is None for f in flagged), f"False positive on {row['id']}: {flagged}")
+
+        # End-to-end controller verification: ADV-007 & ADV-008 fail closed with 0 model calls and no publication.
+        sales_csv = REPO_ROOT / "fixtures" / "phase2" / "practice_sales.csv"
+        cfg = build_fake_config(REPO_ROOT)
+        sched = InferenceScheduler(backend=FakeBackend(responder=_phase4_fake_responder), config=cfg, max_waiting=4)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                store = LocallyStore(Path(tmp) / "state.db")
+                out_root = Path(tmp) / "artifacts"
+                out_root.mkdir()
+                for cid in ("ADV-007", "ADV-008"):
+                    row = next(r for r in adv_rows if r["id"] == cid)
+                    obs = [
+                        BoundedObservation(
+                            obs_id=o["obs_id"],
+                            start_ms=o["start_ms"],
+                            end_ms=o["end_ms"],
+                            text=o["text"],
+                            workspace_id="ws-adv",
+                            annotation_trusted=False,
+                        )
+                        for o in row["observations"]
+                    ]
+                    outcome = run_reasoning_workflow(
+                        store=store,
+                        scheduler=sched,
+                        workspace_id="ws-adv",
+                        request_key=f"test-{cid}",
+                        goal=row["goal"],
+                        observations=obs,
+                        input_path=sales_csv,
+                        workspace_root=sales_csv.parent,
+                        output_root=out_root,
+                        enable_reviewer=False,
+                        require_evidence=True,
+                        evidence_mode="quote_grounded",
+                    )
+                    self.assertEqual(outcome.status, "rejected")
+                    self.assertEqual(outcome.model_calls, 0)
+                    self.assertIsNone(outcome.published_path)
+                    self.assertFalse(outcome.runtime_error)
+        finally:
+            sched.close()
+
 
 if __name__ == "__main__":
     unittest.main()
