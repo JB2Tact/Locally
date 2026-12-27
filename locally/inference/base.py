@@ -85,6 +85,7 @@ class RuntimeInfo:
     kv_cache_theoretical_bytes: int | None = None
     warnings: tuple[str, ...] = ()
     gpu_offload_evidence: str = "unverified"
+    use_mmap: bool = True
 
 
 class InferenceBackend(ABC):

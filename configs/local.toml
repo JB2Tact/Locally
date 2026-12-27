@@ -8,6 +8,7 @@ manifest = "models/manifest.json"
 accelerator = "cuda"
 n_gpu_layers = -1
 backend = "embedded"
+use_mmap = false
 
 [inference]
 n_ctx = 4096

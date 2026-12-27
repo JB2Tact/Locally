@@ -66,6 +66,7 @@ class ModelConfig:
     accelerator: str
     n_gpu_layers: int
     backend: str = "embedded"
+    use_mmap: bool = True
     manifest_sha256: str | None = None
     raw_path: str = ""
     raw_manifest: str = ""
@@ -387,6 +388,10 @@ def load_config(
             f"Unsupported model.backend {backend!r}. Allowed values: {sorted(SUPPORTED_BACKENDS)}."
         )
 
+    use_mmap = model_section.get("use_mmap", True)
+    if not isinstance(use_mmap, bool):
+        raise ConfigError(f"model.use_mmap must be a boolean, got {use_mmap!r}.")
+
     validate_accelerator_for_platform(
         accelerator, n_gpu_layers, platform_name=platform_name
     )
@@ -406,6 +411,7 @@ def load_config(
         accelerator=accelerator,
         n_gpu_layers=n_gpu_layers,
         backend=backend,
+        use_mmap=use_mmap,
         manifest_sha256=manifest_sha256,
         raw_path=raw_model_path,
         raw_manifest=raw_manifest_path,

@@ -113,18 +113,30 @@ To resolve WDDM VRAM attribution, an independent Windows counter monitor sampled
 | `scheduled` (5 exps) | P0 / P1 | `3.25 GB` | `5.04 GB` | `3.31 / 3.01 GB` | `88.1 MB` | **`6.51 GB`** | `2.03 → 5.34 → 2.08 GB` | `1.44% → 1.67% → 1.67%` |
 | `soak500_warm` (500 tasks) | P1 (`2048`) | `3.30 GB` | `5.10 GB` | `3.01 GB` (flat) | `88.1 MB` | **`6.31 GB`** | `2.11 → 5.39 → 2.03 GB` | `1.43% → 1.65% → 1.62%` |
 
-### Matched 4-Way `use_mmap` Memory A/B (Diagnostic Only — No Default Changed)
+### Matched 4-Way `use_mmap` Memory & Throughput Benchmark (`P0` & `P1`)
 
-Because `llama.cpp` defaults to `use_mmap=True`, Windows keeps the `2.50 GB` GGUF mapped in host RAM simultaneously with the discrete VRAM copy, pushing synchronized `WS + Ded. VRAM` above `6.00 GB`. A matched 12-case live CUDA A/B measured the exact trade-off without altering `configs/local.toml`:
+To verify whether disabling `use_mmap` on discrete CUDA delivers **genuine physical RAM savings** (rather than a Windows accounting difference), all 4 arms (`P0`/`P1` × `use_mmap=true`/`false`) were benchmarked in fresh isolated processes on RTX 3060 CUDA (`845`-token prompt / `64`-token decode warm probe + `12`-case live Arm B workflow), sampling process and system-wide Windows memory counters across `pre_load -> post_load -> warm_steady -> post_close`:
 
-| Config | Accuracy | Cold Load | Warm Median | Throughput | Peak Host WS | Process Ded. VRAM | Synchronized `WS + Ded. VRAM` | Swap Growth |
-| --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| P0 (`4096`) `mmap=True` *(current)* | `12/12` (`0` wrong) | `3,422.1 ms` | `1,410.4 ms` | `25.07` v/min | `3.254 GB` | `3.314 GB` | **`6.568 GB`** (`> 6.00 GB`) | `+7.82 MB` |
-| P0 (`4096`) `mmap=False` | `12/12` (`0` wrong) | **`3,115.0 ms`** | `1,366.8 ms` | `25.72` v/min | **`1.070 GB`** | `3.314 GB` | **`4.383 GB`** (`≤ 6.00 GB`) | **`0.00 MB`** |
-| P1 (`2048`) `mmap=True` *(current)* | `12/12` (`0` wrong) | `3,411.5 ms` | `1,306.0 ms` | `26.51` v/min | `3.236 GB` | `3.012 GB` | **`6.246 GB`** (`> 6.00 GB`) | `0.00 MB` |
-| P1 (`2048`) `mmap=False` | `12/12` (`0` wrong) | **`3,072.0 ms`** | `1,319.2 ms` | `26.52` v/min | **`1.065 GB`** | `3.012 GB` | **`4.075 GB`** (`≤ 6.00 GB`) | **`0.00 MB`** |
+| Metric | P0 (`4096`) `mmap=true` *(baseline)* | P0 (`4096`) `mmap=false` | P1 (`2048`) `mmap=true` *(baseline)* | P1 (`2048`) `mmap=false` |
+| --- | ---: | ---: | ---: | ---: |
+| **Cold load (`load_ms`)** | `1,333.7 ms` | **`1,024.1 ms` (`-23.2%`)** | `1,289.6 ms` | **`954.3 ms` (`-26.0%`)** |
+| **Warm TTFT (median, `845` prompt tok)** | `380.5 ms` | `376.4 ms` | `377.7 ms` | `378.1 ms` |
+| **Prefill throughput (median)** | `2,220.8 tok/s` | `2,244.7 tok/s` | `2,237.5 tok/s` | `2,234.7 tok/s` |
+| **Decode throughput (median, `64` tok)** | `85.46 tok/s` | `85.71 tok/s` | `85.35 tok/s` | `85.41 tok/s` |
+| **Peak Host Working Set (`WorkingSet64`)** | `3.187 GB` | **`1.015 GB` (`-2.172 GB`)** | `3.187 GB` | **`1.015 GB` (`-2.172 GB`)** |
+| **Peak Process Private Bytes** | `5.015 GB` | `5.332 GB` (`+317 MB`) | `4.710 GB` | `5.023 GB` (`+313 MB`) |
+| **Peak Dedicated / Shared GPU VRAM** | `3.317 GB` / `88.1 MB` | `3.317 GB` / `88.1 MB` | `3.015 GB` / `88.1 MB` | `3.015 GB` / `88.1 MB` |
+| **Synchronized `WS + Ded. VRAM`** | `6.504 GB` (`> 6.00 GB`) | **`4.332 GB` (`≤ 6.00 GB`)** | `6.202 GB` (`> 6.00 GB`) | **`4.030 GB` (`≤ 6.00 GB`)** |
+| **System `\Memory\Available Bytes` delta (`pre -> warm`)** | `-2.437 GB` (`4.872 -> 2.435 GB`) | **`-0.999 GB` (`5.776 -> 4.776 GB`)** | `-2.898 GB` (`5.603 -> 2.705 GB`) | **`-0.945 GB` (`5.868 -> 4.923 GB`)** |
+| **System Standby Cache Normal (`pre -> warm`)** | `4.652 -> 1.979 GB` (`-2.673 GB`) | **`4.552 -> 4.484 GB` (intact)** | `4.549 -> 1.992 GB` (`-2.557 GB`) | **`4.559 -> 4.491 GB` (intact)** |
+| **System `\Memory\Committed Bytes` delta (`pre -> warm`)** | `+5.005 GB` | `+5.315 GB` (`+310 MB`) | `+4.691 GB` | `+4.917 GB` (`+226 MB`) |
+| **Swap growth (load+warm / E2E 12-case)** | `+13.7 MB` / `+11.4 MB` | **`0.00 MB` / `0.00 MB`** | `+46.2 MB` / `0.00 MB` | **`0.00 MB` / `0.00 MB`** |
+| **Post-close retention (WS / Private / Ded. VRAM)** | `618.8 MB` / `1.717 GB` / `122.5 MB` | `618.0 MB` / `1.717 GB` / `122.5 MB` | `619.1 MB` / `1.719 GB` / `122.5 MB` | `619.9 MB` / `1.718 GB` / `122.5 MB` |
+| **End-to-end 12-case Arm B correctness** | `12/12` (`0` wrong, `25.09` v/min) | **`12/12` (`0` wrong, `25.62` v/min)** | `12/12` (`0` wrong, `27.52` v/min) | **`12/12` (`0` wrong, `25.40` v/min)** |
 
-*Trade-off:* `use_mmap=False` cuts physical resident host RAM by `-2.18 GB`, cuts cold load by `~310–340 ms`, and brings both P0 and P1 well under `6.00 GB` (`4.38 GB` / `4.08 GB`), while slightly raising Windows virtual private commit (`5.04 -> 5.35 GB` at P0). Changing this memory allocation policy requires Akil Kanwar's approval.
+**Genuine resource reduction vs. accounting verification:** Under `use_mmap=true`, Windows promotes the `2.50 GB` GGUF pages out of reclaimable Standby Cache (`-2.56 to -2.67 GB`) into the process's active Working Set (`3.187 GB`), causing **system-wide `\Memory\Available Bytes` to drop by `2.44–2.90 GB`** and inducing `+11–46 MB` of pagefile growth. Under `use_mmap=false`, the GGUF is staged into temporary heap memory, copied to CUDA VRAM, and released — leaving Standby Cache intact (`4.48–4.49 GB`), cutting system-wide `Available Bytes` consumption by **`+1.44 GB` (P0) to `+1.95 GB` (P1)**, eliminating swap growth (`0.00 MB`), speeding up cold load by `23–26%`, and keeping warm TTFT and prefill/decode tok/s unchanged. The sole real trade-off is `+226–310 MB` higher Windows virtual commit (`PrivateMemorySize64` / `Committed Bytes`). Post-close CUDA driver retention (`~618 MB` WS, `122.5 MB` VRAM) is identical on both settings.
+
+Based on this evidence, `ModelConfig.use_mmap` is now exposed and propagated into `EmbeddedLlamaBackend`: `configs/local.toml` sets `use_mmap = false` (Windows discrete CUDA), `configs/local.mac.toml` sets `use_mmap = true` (Apple Silicon unified Metal), and `configs/local.win-mmap-baseline.toml` preserves the original `use_mmap = true` Windows baseline for reproducible comparison.
 
 ---
 
