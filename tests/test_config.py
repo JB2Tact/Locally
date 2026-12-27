@@ -11,9 +11,11 @@ from pathlib import Path
 
 from locally.config import (
     ModelArchitecture,
+    build_fake_config,
     inspect_lockfile,
     load_bench_matrix,
     load_config,
+    select_hardware_config_path,
     verify_model_asset,
 )
 from locally.errors import AcceleratorError, AssetError, ConfigError
@@ -264,6 +266,34 @@ class TestConfigAndAssets(unittest.TestCase):
         arch = ModelArchitecture("qwen3", n_layers=36, n_kv_heads=8, head_dim=128, kv_cache_dtype_bytes=2)
         self.assertEqual(arch.kv_bytes_per_token, 147_456)
         self.assertEqual(arch.kv_bytes_for_context(4096), 576 * 1024 * 1024)
+
+    def test_build_fake_config_is_platform_neutral_without_gguf(self) -> None:
+        repo_root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            bare_root = Path(tmp)
+            for plat in ("darwin", "win32"):
+                cfg = build_fake_config(bare_root, n_ctx=120, platform_name=plat)
+                self.assertEqual(cfg.model.backend, "fake")
+                self.assertEqual(cfg.model.accelerator, "cpu")
+                self.assertEqual(cfg.model.n_gpu_layers, 0)
+                self.assertEqual(cfg.inference.n_ctx, 120)
+                self.assertLessEqual(cfg.inference.n_batch, cfg.inference.n_ctx)
+                self.assertLessEqual(cfg.inference.n_ubatch, cfg.inference.n_batch)
+
+        # Platform-specific hardware target selection keeps incompatible overrides failing.
+        self.assertEqual(
+            select_hardware_config_path(repo_root, platform_name="darwin", config_override=""),
+            repo_root / "configs" / "local.mac.toml",
+        )
+        self.assertEqual(
+            select_hardware_config_path(repo_root, platform_name="win32", config_override=""),
+            repo_root / "configs" / "local.toml",
+        )
+        explicit_cuda = select_hardware_config_path(
+            repo_root, platform_name="darwin", config_override="configs/local.toml"
+        )
+        with self.assertRaises(AcceleratorError):
+            load_config(explicit_cuda, project_root=repo_root, platform_name="darwin")
 
 
 if __name__ == "__main__":

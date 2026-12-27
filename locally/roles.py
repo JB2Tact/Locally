@@ -58,6 +58,9 @@ class BoundedObservation:
     text: str
     annotated_group: Literal["Region", "Product"] | None = None
     annotated_metric: Literal["gross", "net"] | None = None
+    annotation_trusted: bool = True
+    workspace_id: str | None = None
+    source_digest: str | None = None
 
 
 @dataclass(frozen=True)

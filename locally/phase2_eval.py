@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from locally.checks.sales import verify_sales_summary
-from locally.config import AppConfig, load_config
+from locally.config import AppConfig, build_fake_config
 from locally.controller import (
     promote_reviewed_rule,
     run_reasoning_workflow,
@@ -42,13 +42,12 @@ from locally.transcript import ingest_transcript_to_store, parse_local_transcrip
 
 
 def _fake_config(project_root: Path, *, n_ctx: int = 2048) -> AppConfig:
-    cfg = load_config(project_root / "configs" / "local.toml")
-    return dataclasses.replace(
-        cfg,
-        model=dataclasses.replace(cfg.model, accelerator="cpu", n_gpu_layers=0, backend="fake"),
-        inference=dataclasses.replace(
-            cfg.inference, n_ctx=n_ctx, n_batch=256, n_ubatch=128, max_new_tokens=96
-        ),
+    return build_fake_config(
+        project_root,
+        n_ctx=n_ctx,
+        n_batch=256,
+        n_ubatch=128,
+        max_new_tokens=96,
     )
 
 
@@ -436,7 +435,9 @@ def run_phase2_simulated_suite(
                 transcript_path=vtt_path, workspace_root=project_root / "fixtures"
             )
             parsed_json = parse_local_transcript(
-                transcript_path=json_obs_path, workspace_root=project_root / "fixtures"
+                transcript_path=json_obs_path,
+                workspace_root=project_root / "fixtures",
+                trust_annotations=True,
             )
             ingest_transcript_to_store(store=store, workspace_id="ws-eval", parsed=parsed_vtt)
             ingest_transcript_to_store(store=store, workspace_id="ws-eval", parsed=parsed_json)

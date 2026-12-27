@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import unittest
 from pathlib import Path
 
 from locally.bench import run_probe
-from locally.config import load_config, verify_model_asset
+from locally.config import load_config, select_hardware_config_path, verify_model_asset
 from locally.errors import AssetError
 from locally.inference.embedded import probe_embedded_binding
 
@@ -23,7 +24,11 @@ except ImportError:
 class TestLiveHardwareQwen3(unittest.TestCase):
     def test_live_qwen3_4b_decision_suite(self) -> None:
         repo_root = Path(__file__).resolve().parent.parent
-        cfg = load_config(repo_root / "configs" / "local.toml", project_root=repo_root)
+        cfg_path = select_hardware_config_path(
+            repo_root,
+            config_override=os.environ.get("LOCALLY_HARDWARE_CONFIG"),
+        )
+        cfg = load_config(cfg_path, project_root=repo_root)
 
         binding = probe_embedded_binding()
         if not binding["installed"]:

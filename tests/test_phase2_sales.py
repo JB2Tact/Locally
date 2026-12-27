@@ -275,6 +275,60 @@ class TestPhase2SalesToolAndChecker(unittest.TestCase):
             )
             self.assertFalse(wrong_metric.passed)
 
+    def test_path_confinement_allows_trusted_root_alias_and_blocks_escapes(self) -> None:
+        import os
+        import sys
+        from locally.errors import AssetError
+        from locally.tools.sales import _check_confined_local_path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "workspace"
+            ws.mkdir()
+            good = ws / "sales.csv"
+            good.write_text("Region,Product,Gross,Refunds\nEast,Book,8,0\n", encoding="utf-8")
+
+            # Legitimate root path (including macOS /var -> /private/var alias) passes.
+            resolved = _check_confined_local_path(good, ws, must_exist=True)
+            self.assertEqual(resolved, good.resolve())
+
+            # Mismatched physical root vs. macOS alias target also passes.
+            resolved_ws = ws.resolve()
+            self.assertEqual(
+                _check_confined_local_path(good, resolved_ws, must_exist=True),
+                good.resolve(),
+            )
+
+            # Dot-dot escape outside workspace must be rejected.
+            outside = Path(tmp) / "secret.csv"
+            outside.write_text("Region,Product,Gross,Refunds\nEast,Book,9,0\n", encoding="utf-8")
+            with self.assertRaises(AssetError):
+                _check_confined_local_path(ws / ".." / "secret.csv", ws, must_exist=True)
+
+            # Symlinks inside workspace and external attacker symlinks pointing to workspace parent must fail.
+            if hasattr(os, "symlink") and sys.platform != "win32":
+                link_file = ws / "link.csv"
+                os.symlink(outside, link_file)
+                with self.assertRaises(AssetError):
+                    _check_confined_local_path(link_file, ws, must_exist=True)
+
+                sub_dir = ws / "real_sub"
+                sub_dir.mkdir()
+                (sub_dir / "nested.csv").write_text("Region,Product,Gross,Refunds\nEast,Book,8,0\n", encoding="utf-8")
+                link_dir = ws / "sub_link"
+                os.symlink(sub_dir, link_dir)
+                with self.assertRaises(AssetError):
+                    _check_confined_local_path(link_dir / "nested.csv", ws, must_exist=True)
+
+                # External symlink to parent of workspace must NOT act as an allowed alias.
+                attacker_alias = Path(tmp) / "attacker_parent_link"
+                os.symlink(resolved_ws.parent, attacker_alias)
+                with self.assertRaises(AssetError):
+                    _check_confined_local_path(
+                        attacker_alias / "workspace" / "sales.csv",
+                        resolved_ws,
+                        must_exist=True,
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -35,7 +35,11 @@ class HostMemorySnapshot:
     system_available_bytes: int | None
     swap_used_bytes: int | None
     swap_total_bytes: int | None
-    collector: str  # "psutil" or "stdlib_fallback"
+    collector: str  # "psutil", "stdlib_fallback", or "unavailable"
+    children_rss_available: bool | None = None
+    system_memory_available: bool | None = None
+    swap_memory_available: bool | None = None
+    limitations: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,17 +97,74 @@ class _MEMORYSTATUSEX(ctypes.Structure):
     ]
 
 
+class _DarwinTimeValueT(ctypes.Structure):
+    _fields_ = [("seconds", ctypes.c_int32), ("microseconds", ctypes.c_int32)]
+
+
+class _DarwinMachTaskBasicInfo(ctypes.Structure):
+    _fields_ = [
+        ("virtual_size", ctypes.c_uint64),
+        ("resident_size", ctypes.c_uint64),
+        ("resident_size_max", ctypes.c_uint64),
+        ("user_time", _DarwinTimeValueT),
+        ("system_time", _DarwinTimeValueT),
+        ("policy", ctypes.c_int32),
+        ("suspend_count", ctypes.c_int32),
+    ]
+
+
+def _sample_darwin_self_memory() -> tuple[int | None, int | None, int | None]:
+    """Read current process (rss, vms, resident_max) on macOS via Mach task_info without enumerating other PIDs."""
+    if sys.platform != "darwin":
+        return None, None, None
+    try:
+        libc = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+        libc.mach_task_self.restype = ctypes.c_uint32
+        libc.task_info.argtypes = [
+            ctypes.c_uint32,
+            ctypes.c_int32,
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint32),
+        ]
+        libc.task_info.restype = ctypes.c_int32
+        info = _DarwinMachTaskBasicInfo()
+        count = ctypes.c_uint32(ctypes.sizeof(info) // ctypes.sizeof(ctypes.c_uint32))
+        mach_task_basic_info = 20
+        kr = libc.task_info(
+            libc.mach_task_self(),
+            mach_task_basic_info,
+            ctypes.byref(info),
+            ctypes.byref(count),
+        )
+        if kr == 0:
+            return int(info.resident_size), int(info.virtual_size), int(info.resident_size_max)
+    except Exception:
+        pass
+    return None, None, None
+
+
 def sample_host_memory() -> HostMemorySnapshot:
-    """Sample process RSS (including owned children), peak RSS, system RAM, and swap."""
+    """Sample process RSS (including owned children when permitted), peak RSS, system RAM, and swap."""
     if psutil is not None:
+        limitations: list[str] = []
         proc = psutil.Process(os.getpid())
         mem = proc.memory_info()
-        children_rss = 0
-        for child in proc.children(recursive=True):
-            try:
-                children_rss += int(child.memory_info().rss)
-            except Exception:
-                pass
+        rss = int(mem.rss)
+        vms = int(mem.vms)
+
+        children_rss: int | None = 0
+        children_available = True
+        try:
+            for child in proc.children(recursive=True):
+                try:
+                    children_rss += int(child.memory_info().rss)
+                except Exception:
+                    pass
+        except Exception as exc:
+            children_rss = None
+            children_available = False
+            limitations.append(f"children_enumeration_denied:{type(exc).__name__}")
+
         peak_rss = getattr(mem, "peak_wset", None)
         if peak_rss is None and sys.platform != "win32":
             try:
@@ -114,20 +175,44 @@ def sample_host_memory() -> HostMemorySnapshot:
                 peak_rss = int(ru if sys.platform == "darwin" else ru * 1024)
             except Exception:
                 peak_rss = None
-        vm = psutil.virtual_memory()
-        sw = psutil.swap_memory()
-        rss = int(mem.rss)
+
+        sys_total: int | None = None
+        sys_avail: int | None = None
+        sys_mem_available = False
+        try:
+            vm = psutil.virtual_memory()
+            sys_total = int(vm.total)
+            sys_avail = int(vm.available)
+            sys_mem_available = True
+        except Exception as exc:
+            limitations.append(f"virtual_memory_denied:{type(exc).__name__}")
+
+        swap_used: int | None = None
+        swap_total: int | None = None
+        swap_mem_available = False
+        try:
+            sw = psutil.swap_memory()
+            swap_used = int(sw.used)
+            swap_total = int(sw.total)
+            swap_mem_available = True
+        except Exception as exc:
+            limitations.append(f"swap_memory_denied:{type(exc).__name__}")
+
         return HostMemorySnapshot(
             rss_bytes=rss,
             children_rss_bytes=children_rss,
-            total_process_rss_bytes=rss + children_rss,
+            total_process_rss_bytes=(rss + children_rss) if children_rss is not None else rss,
             peak_rss_bytes=int(peak_rss) if peak_rss is not None else None,
-            vms_bytes=int(mem.vms),
-            system_total_bytes=int(vm.total),
-            system_available_bytes=int(vm.available),
-            swap_used_bytes=int(sw.used),
-            swap_total_bytes=int(sw.total),
+            vms_bytes=vms,
+            system_total_bytes=sys_total,
+            system_available_bytes=sys_avail,
+            swap_used_bytes=swap_used,
+            swap_total_bytes=swap_total,
             collector="psutil",
+            children_rss_available=children_available,
+            system_memory_available=sys_mem_available,
+            swap_memory_available=swap_mem_available,
+            limitations=tuple(limitations),
         )
 
     # Stdlib fallback for bare environments before offline wheel installation.
@@ -171,8 +256,8 @@ def sample_host_memory() -> HostMemorySnapshot:
                     (int(status.ullTotalPageFile) - int(status.ullAvailPageFile))
                     - (int(status.ullTotalPhys) - int(status.ullAvailPhys)),
                 )
-                sys_total: int | None = int(status.ullTotalPhys)
-                sys_avail: int | None = int(status.ullAvailPhys)
+                sys_total = int(status.ullTotalPhys)
+                sys_avail = int(status.ullAvailPhys)
             else:
                 swap_total = None
                 swap_used = None
@@ -190,6 +275,10 @@ def sample_host_memory() -> HostMemorySnapshot:
                 swap_used_bytes=swap_used,
                 swap_total_bytes=swap_total,
                 collector="stdlib_fallback",
+                children_rss_available=False,
+                system_memory_available=bool(ok_sys),
+                swap_memory_available=bool(ok_sys),
+                limitations=("children_enumeration_unavailable:stdlib_fallback",),
             )
         except Exception:
             pass
@@ -200,17 +289,29 @@ def sample_host_memory() -> HostMemorySnapshot:
 
             ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             peak = int(ru if sys.platform == "darwin" else ru * 1024)
+            rss, vms, _ = _sample_darwin_self_memory()
+            fallback_limits = [
+                "children_enumeration_unavailable:stdlib_fallback",
+                "system_memory_unavailable:stdlib_fallback",
+                "swap_memory_unavailable:stdlib_fallback",
+            ]
+            if rss is None:
+                fallback_limits.append("current_rss_unavailable:stdlib_fallback")
             return HostMemorySnapshot(
-                rss_bytes=None,
+                rss_bytes=rss,
                 children_rss_bytes=None,
-                total_process_rss_bytes=None,
+                total_process_rss_bytes=rss,
                 peak_rss_bytes=peak,
-                vms_bytes=None,
+                vms_bytes=vms,
                 system_total_bytes=None,
                 system_available_bytes=None,
                 swap_used_bytes=None,
                 swap_total_bytes=None,
                 collector="stdlib_fallback",
+                children_rss_available=False,
+                system_memory_available=False,
+                swap_memory_available=False,
+                limitations=tuple(fallback_limits),
             )
         except Exception:
             pass
@@ -226,6 +327,10 @@ def sample_host_memory() -> HostMemorySnapshot:
         swap_used_bytes=None,
         swap_total_bytes=None,
         collector="unavailable",
+        children_rss_available=False,
+        system_memory_available=False,
+        swap_memory_available=False,
+        limitations=("host_memory_unavailable",),
     )
 
 
@@ -438,9 +543,22 @@ class ResourceSampler:
             max(swap_values) - swap_values[0] if len(swap_values) >= 2 else 0
         )
 
+        all_limitations = sorted(
+            {lim for s in snap_list for lim in s.host.limitations}
+        )
+        monitoring_complete = bool(snap_list) and all(
+            s.host.rss_bytes is not None
+            and s.host.children_rss_available is True
+            and s.host.system_memory_available is True
+            and s.host.swap_memory_available is True
+            for s in snap_list
+        )
+
         return {
             "sample_count": len(snap_list),
             "collector": snap_list[0].host.collector if snap_list else "unknown",
+            "monitoring_complete": monitoring_complete,
+            "limitations": all_limitations,
             "peak_process_rss_bytes": max(rss_values) if rss_values else None,
             "high_water_rss_bytes": max(peak_hwm_values) if peak_hwm_values else None,
             "baseline_swap_used_bytes": swap_values[0] if swap_values else None,
