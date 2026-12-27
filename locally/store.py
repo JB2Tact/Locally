@@ -24,6 +24,7 @@ SCHEMA_VERSION = "phase2.v1"
 RunOutcome = Literal[
     "completed",
     "needs_input",
+    "needs_confirmation",
     "invalid_input",
     "runtime_unavailable",
     "rejected",
@@ -36,6 +37,7 @@ VALID_OUTCOMES: frozenset[str] = frozenset(
     {
         "completed",
         "needs_input",
+        "needs_confirmation",
         "invalid_input",
         "runtime_unavailable",
         "rejected",

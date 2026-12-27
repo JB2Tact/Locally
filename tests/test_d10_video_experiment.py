@@ -287,8 +287,33 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
 
             try:
                 # Identical narration ("Prepare our weekly regional sales report.") resolved differently
-                # strictly from the visually extracted keyframes -> Region/gross (25.00) vs Region/net (23.00)!
+                # strictly from the visually extracted keyframes -> untrusted OCR halts at
+                # needs_confirmation (D14), then explicit UserConfirmation unlocks checked publication
+                # for Region/gross (25.00) vs Region/net (23.00).
+                from locally.controller import UserConfirmation
+                from locally.tools.sales import SalesRule, sha256_file
+
                 identical_narration = "Prepare our weekly regional sales report."
+                csv_digest = sha256_file(PRACTICE_CSV)
+
+                pending_g = run_reasoning_workflow(
+                    store=store,
+                    scheduler=sched,
+                    workspace_id="ws-d10",
+                    request_key="d10-gross-pending",
+                    goal=identical_narration,
+                    observations=res_g.observations,
+                    input_path=PRACTICE_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    enable_reviewer=False,
+                    require_evidence=True,
+                    planner_fn=_planner_fn,
+                    evidence_mode="quote_grounded",
+                )
+                self.assertEqual(pending_g.status, "needs_confirmation")
+                self.assertEqual(pending_g.confirmation_required_fields, ("metric",))
+                self.assertIsNone(pending_g.published_path)
 
                 out_g = run_reasoning_workflow(
                     store=store,
@@ -304,10 +329,38 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     require_evidence=True,
                     planner_fn=_planner_fn,
                     evidence_mode="quote_grounded",
+                    user_confirmation=UserConfirmation(
+                        approved=True,
+                        actor="akil-kanwar",
+                        rule=SalesRule(group="Region", metric="gross"),
+                        workspace_id="ws-d10",
+                        input_digest=csv_digest,
+                        untrusted_fields=("metric",),
+                        evidence_ids=tuple(pending_g.planner_decision.evidence_ids),
+                    ),
                 )
                 self.assertEqual(out_g.status, "completed", f"Gross video failed: {out_g.reason}")
                 self.assertEqual(out_g.rule.metric, "gross")
                 self.assertEqual(out_g.receipt["total_formatted"], "25.00")
+
+                pending_n = run_reasoning_workflow(
+                    store=store,
+                    scheduler=sched,
+                    workspace_id="ws-d10",
+                    request_key="d10-net-pending",
+                    goal=identical_narration,
+                    observations=res_n.observations,
+                    input_path=PRACTICE_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    enable_reviewer=False,
+                    require_evidence=True,
+                    planner_fn=_planner_fn,
+                    evidence_mode="quote_grounded",
+                )
+                self.assertEqual(pending_n.status, "needs_confirmation")
+                self.assertEqual(pending_n.confirmation_required_fields, ("metric",))
+                self.assertIsNone(pending_n.published_path)
 
                 out_n = run_reasoning_workflow(
                     store=store,
@@ -323,6 +376,15 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     require_evidence=True,
                     planner_fn=_planner_fn,
                     evidence_mode="quote_grounded",
+                    user_confirmation=UserConfirmation(
+                        approved=True,
+                        actor="akil-kanwar",
+                        rule=SalesRule(group="Region", metric="net"),
+                        workspace_id="ws-d10",
+                        input_digest=csv_digest,
+                        untrusted_fields=("metric",),
+                        evidence_ids=tuple(pending_n.planner_decision.evidence_ids),
+                    ),
                 )
                 self.assertEqual(out_n.status, "completed", f"Net video failed: {out_n.reason}")
                 self.assertEqual(out_n.rule.metric, "net")

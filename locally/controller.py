@@ -99,6 +99,22 @@ ReviewerStrategyFn = Callable[
 
 
 @dataclass(frozen=True)
+class UserConfirmation:
+    """Explicit user authorization required when a missing rule field comes solely from untrusted observations."""
+
+    approved: bool
+    actor: str
+    rule: SalesRule
+    workspace_id: str
+    input_digest: str
+    untrusted_fields: tuple[Literal["group", "metric"], ...]
+    evidence_ids: tuple[str, ...]
+    schema_version: str = PHASE2_SCHEMA_VERSION
+    tool_version: str = TOOL_VERSION
+    reason: str = ""
+
+
+@dataclass(frozen=True)
 class WorkflowOutcome:
     run_id: str
     status: RunOutcome
@@ -118,6 +134,8 @@ class WorkflowOutcome:
     stage_timings_ms: dict[str, float] = field(default_factory=dict)
     planner_meta: dict[str, Any] = field(default_factory=dict)
     reviewer_meta: dict[str, Any] = field(default_factory=dict)
+    confirmation_required_fields: tuple[Literal["group", "metric"], ...] = ()
+    confirmation_prompt: str | None = None
 
 
 def _compute_request_fingerprint(payload: dict[str, Any]) -> str:
@@ -1002,6 +1020,111 @@ def replay_verified_skill(
         _cleanup_snapshot(snapshot)
 
 
+def detect_untrusted_only_rule_fields(
+    *,
+    goal: str,
+    observations: Sequence[BoundedObservation],
+    rule: SalesRule,
+) -> tuple[Literal["group", "metric"], ...]:
+    """Identify which fields of `rule` lack trusted support (user goal or annotation_trusted=True).
+
+    Any returned field was supplied solely by untrusted observations and therefore requires
+    explicit user confirmation before execution or publication.
+    """
+    trusted_groups, trusted_metrics = extract_rule_cues(goal)
+    tg = set(trusted_groups)
+    tm = set(trusted_metrics)
+    for ob in observations:
+        if ob.annotation_trusted:
+            og, om = extract_rule_cues(ob.text)
+            tg.update(og)
+            tm.update(om)
+            if ob.annotated_group is not None:
+                tg.add(ob.annotated_group)
+            if ob.annotated_metric is not None:
+                tm.add(ob.annotated_metric)
+
+    untrusted: list[Literal["group", "metric"]] = []
+    if rule.group not in tg:
+        untrusted.append("group")
+    if rule.metric not in tm:
+        untrusted.append("metric")
+    return tuple(untrusted)
+
+
+def validate_user_confirmation(
+    *,
+    confirmation: UserConfirmation | None,
+    workspace_id: str,
+    input_digest: str,
+    proposed_rule: SalesRule,
+    untrusted_fields: tuple[Literal["group", "metric"], ...],
+    evidence_ids: Sequence[str],
+    expected_schema_version: str = PHASE2_SCHEMA_VERSION,
+    expected_tool_version: str = TOOL_VERSION,
+) -> tuple[Literal["approved", "needs_confirmation", "rejected"], str]:
+    """Deterministically verify explicit user confirmation against exact run bindings."""
+    if confirmation is None:
+        return (
+            "needs_confirmation",
+            (
+                f"Explicit user confirmation required for proposed rule "
+                f"(group={proposed_rule.group}, metric={proposed_rule.metric}): "
+                f"field(s) {list(untrusted_fields)} were supplied solely by untrusted observation(s) "
+                f"{list(evidence_ids)}."
+            ),
+        )
+    if not confirmation.actor or not confirmation.actor.strip():
+        return ("rejected", "User confirmation rejected: missing non-empty actor.")
+    if not confirmation.approved:
+        detail = f" ({confirmation.reason})" if confirmation.reason else ""
+        return (
+            "rejected",
+            f"User confirmation rejected by {confirmation.actor!r}{detail}.",
+        )
+    if confirmation.workspace_id != workspace_id:
+        return (
+            "rejected",
+            f"Stale or incompatible confirmation: workspace mismatch "
+            f"(confirmed {confirmation.workspace_id!r}, current {workspace_id!r}).",
+        )
+    if confirmation.input_digest != input_digest:
+        return (
+            "rejected",
+            f"Stale or incompatible confirmation: input digest mismatch "
+            f"(confirmed {confirmation.input_digest!r}, current {input_digest!r}).",
+        )
+    if confirmation.rule != proposed_rule:
+        return (
+            "rejected",
+            f"Stale or incompatible confirmation: rule mismatch "
+            f"(confirmed {confirmation.rule}, proposed {proposed_rule}).",
+        )
+    if set(confirmation.evidence_ids) != set(evidence_ids):
+        return (
+            "rejected",
+            f"Stale or incompatible confirmation: evidence_ids mismatch "
+            f"(confirmed {list(confirmation.evidence_ids)}, current {list(evidence_ids)}).",
+        )
+    if not set(untrusted_fields).issubset(set(confirmation.untrusted_fields)):
+        return (
+            "rejected",
+            f"Incompatible confirmation: untrusted fields {list(untrusted_fields)} "
+            f"not fully covered by confirmed fields {list(confirmation.untrusted_fields)}.",
+        )
+    if (
+        confirmation.schema_version != expected_schema_version
+        or confirmation.tool_version != expected_tool_version
+    ):
+        return (
+            "rejected",
+            f"Incompatible confirmation versions: got schema={confirmation.schema_version!r}, "
+            f"tool={confirmation.tool_version!r}; expected schema={expected_schema_version!r}, "
+            f"tool={expected_tool_version!r}.",
+        )
+    return ("approved", f"User confirmation verified for actor {confirmation.actor!r}.")
+
+
 def run_reasoning_workflow(
     *,
     store: LocallyStore,
@@ -1020,6 +1143,8 @@ def run_reasoning_workflow(
     planner_fn: PlannerStrategyFn | None = None,
     reviewer_fn: ReviewerStrategyFn | None = None,
     evidence_mode: Literal["annotated_only", "quote_grounded"] = "annotated_only",
+    require_untrusted_confirmation: bool = True,
+    user_confirmation: UserConfirmation | None = None,
 ) -> WorkflowOutcome:
     """Conditions A (goal only), B (planner + evidence), and C (planner + optional reviewer).
 
@@ -1093,6 +1218,22 @@ def run_reasoning_workflow(
         snap_ms = round((time.perf_counter() - t_snap0) * 1000.0, 3)
 
         input_digest = snapshot.sha256
+        conf_fp: dict[str, Any] | None = None
+        if user_confirmation is not None:
+            conf_fp = {
+                "approved": user_confirmation.approved,
+                "actor": user_confirmation.actor,
+                "rule": {
+                    "group": user_confirmation.rule.group,
+                    "metric": user_confirmation.rule.metric,
+                },
+                "workspace_id": user_confirmation.workspace_id,
+                "input_digest": user_confirmation.input_digest,
+                "untrusted_fields": list(user_confirmation.untrusted_fields),
+                "evidence_ids": list(user_confirmation.evidence_ids),
+                "schema_version": user_confirmation.schema_version,
+                "tool_version": user_confirmation.tool_version,
+            }
         fingerprint = _compute_request_fingerprint(
             {
                 "mode": "reasoning",
@@ -1101,6 +1242,8 @@ def run_reasoning_workflow(
                 "enable_reviewer": enable_reviewer,
                 "input_digest": input_digest,
                 "observations": obs_fingerprint,
+                "require_untrusted_confirmation": require_untrusted_confirmation,
+                "user_confirmation": conf_fp,
             }
         )
 
@@ -1148,6 +1291,8 @@ def run_reasoning_workflow(
             planner_fn=planner_fn,
             reviewer_fn=reviewer_fn,
             evidence_mode=evidence_mode,
+            require_untrusted_confirmation=require_untrusted_confirmation,
+            user_confirmation=user_confirmation,
             snapshot_ms=snap_ms,
             t_all0=t_all0,
         )
@@ -1173,6 +1318,8 @@ def _run_reasoning_body(
     planner_fn: PlannerStrategyFn | None = None,
     reviewer_fn: ReviewerStrategyFn | None = None,
     evidence_mode: Literal["annotated_only", "quote_grounded"] = "annotated_only",
+    require_untrusted_confirmation: bool = True,
+    user_confirmation: UserConfirmation | None = None,
     snapshot_ms: float = 0.0,
     t_all0: float | None = None,
 ) -> WorkflowOutcome:
@@ -1718,6 +1865,78 @@ def _run_reasoning_body(
             )
 
     rule = SalesRule(group=decision.group, metric=decision.metric)
+
+    # Deterministic untrusted-observation policy (D14):
+    # Untrusted content may inform a proposed decision, but cannot independently authorize
+    # execution or publication when a required rule field is absent from trusted sources.
+    if require_evidence and require_untrusted_confirmation:
+        untrusted_fields = detect_untrusted_only_rule_fields(
+            goal=goal,
+            observations=observations,
+            rule=rule,
+        )
+        if untrusted_fields:
+            conf_status, conf_reason = validate_user_confirmation(
+                confirmation=user_confirmation,
+                workspace_id=workspace_id,
+                input_digest=run.input_digest,
+                proposed_rule=rule,
+                untrusted_fields=untrusted_fields,
+                evidence_ids=decision.evidence_ids,
+            )
+            if conf_status == "needs_confirmation":
+                timings["total_ms"] = round((time.perf_counter() - t_all0) * 1000.0, 3)
+                updated = store.mark_run_outcome(
+                    run_id=run.run_id,
+                    status="needs_confirmation",
+                    stage="untrusted_confirmation_required",
+                    reason=conf_reason,
+                    model_calls=model_calls,
+                )
+                return WorkflowOutcome(
+                    run_id=run.run_id,
+                    status="needs_confirmation",
+                    reason=conf_reason,
+                    model_calls=model_calls,
+                    rule=rule,
+                    planner_decision=decision,
+                    reviewer_verdict=verdict,
+                    run_record=updated,
+                    stage_timings_ms=timings,
+                    planner_meta=planner_meta,
+                    reviewer_meta=reviewer_meta,
+                    confirmation_required_fields=untrusted_fields,
+                    confirmation_prompt=conf_reason,
+                )
+            if conf_status == "rejected":
+                stage = (
+                    "confirmation_rejected"
+                    if (user_confirmation is not None and not user_confirmation.approved)
+                    else "stale_or_incompatible_confirmation"
+                )
+                timings["total_ms"] = round((time.perf_counter() - t_all0) * 1000.0, 3)
+                updated = store.mark_run_outcome(
+                    run_id=run.run_id,
+                    status="rejected",
+                    stage=stage,
+                    reason=conf_reason,
+                    model_calls=model_calls,
+                )
+                return WorkflowOutcome(
+                    run_id=run.run_id,
+                    status="rejected",
+                    reason=conf_reason,
+                    model_calls=model_calls,
+                    rule=rule,
+                    planner_decision=decision,
+                    reviewer_verdict=verdict,
+                    run_record=updated,
+                    stage_timings_ms=timings,
+                    planner_meta=planner_meta,
+                    reviewer_meta=reviewer_meta,
+                    confirmation_required_fields=untrusted_fields,
+                )
+
     outcome = _execute_checked_publication(
         store=store,
         run=run,
