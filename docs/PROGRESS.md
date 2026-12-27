@@ -21,12 +21,12 @@
 
 Environment: macOS 26.1 (`Darwin 25.1.0`), `arm64`, 16 GiB unified RAM, default `/var` temp paths (no `TMPDIR` workaround required).
 
-| Command | Result | Notes |
+| **Command** | **Result** | **Notes** |
 | --- | --- | --- |
-| `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3.13 -B -m pytest -p no:cacheprovider -q -ra --tb=short` | **`57 passed, 1 skipped, 56 subtests passed`** | Only skip: `tests/test_hardware.py:25` (`llama-cpp-python not installed from offline wheel bundle yet.`). |
-| `PYTHONDONTWRITEBYTECODE=1 python3.12 -B -m unittest discover -s tests -q` | **`Ran 58 tests — OK (skipped=1)`** | Stdlib-only Python 3.12.13 using macOS `mach_task_basic_info` RSS fallback. |
-| `python3.12 -B -m locally phase2-sim --results-dir "$scratch/sim"` | **Exit `0`** | Restart replay `14.50`, `model_calls: 0`, output digest `42d89d8f...`; `stress_t13` 10,000 rows / 1,000 groups exact match (`calc_ms=38.21`, `independent_check_ms=31.71`, `cap_5001_rejected_cleanly=true`). |
-| `python3.12 -B -m locally doctor --config configs/local.mac.toml` | **Exit `4` (`ready: false`)** | `asset_verified: true`, `config_valid: true`, `python_3_11_or_newer: true`, `binding_installed: false` (0 pins in `offline/mac-metal/requirements.lock`). |
+| `PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3.13 -B -m pytest -p no:cacheprovider -q -ra --tb=short` | **`60 passed, 1 skipped, 56 subtests passed`** | Includes D08 grow-only `n_ctx`, D12 bottleneck profiler, and D10 bounded `ffmpeg`+`tesseract` video OCR tests. Only skip: `tests/test_hardware.py:25`. |
+| `PYTHONDONTWRITEBYTECODE=1 python3.12 -B -m unittest discover -s tests -q` | **`Ran 61 tests — OK (skipped=1)`** | Stdlib-only Python 3.12.13 using macOS `mach_task_basic_info` RSS fallback. |
+| `python3.12 -B -m locally phase2-sim --results-dir "$scratch/sim"` | **Exit `0`** | Restart replay `14.50`, `model_calls: 0`; `stress_t13` 10,000 rows / 1,000 groups exact match; `stage_bottlenecks` reports `dominant_stage` + per-stage `pct_of_total`. |
+| `python3.12 -B -m locally doctor --config configs/local.mac.toml` | **Exit `4` (`ready: false`)** | `asset_verified: true`, `config_valid: true`, `python_3_11_or_newer: true`, `binding_installed: false` (0 pins in `offline/mac-metal/requirements.lock`; disk free `2.3 GiB` / 99% full). |
 
 ## Historical Baseline — 25 December 2026 (Unmodified `b36d767`)
 
@@ -44,3 +44,4 @@ Preserved for side-by-side comparison before Phase 3B–3F edits:
 | --- | --- | --- | --- | --- |
 | 2026-12-25 | `b36d767` | Initial Mac handoff and `R1`–`R12` audit | Mac diagnostic counts, Windows ledgers, disposable synthetic reproductions | See [CODE_REVIEW.md](CODE_REVIEW.md) |
 | 2026-12-26 | `b36d767` + Slices `3B`–`3F` | Implemented D01–D05, D08, D11, D12; fixed `R1`–`R11`; synced approved docs into repo | `3.13 pytest`: `57 passed, 1 skipped, 56 subtests`; `3.12 unittest`: `58 OK (skipped=1)`; `phase2-sim`: Exit `0` | Slice `3G` blocked on offline arm64 3.12 Metal wheel bundle; Windows re-run pending |
+| 2026-12-26 | `phase3/mac-hardening` | Wired D08 grow-only 256-aligned `n_ctx` in `InferenceScheduler`, D12 `summarize_stage_bottlenecks`, and D10 isolated bounded `ffmpeg`+`tesseract` video-frame OCR experiment (`locally/experiments/video_frames.py`) | `3.13 pytest`: `60 passed, 1 skipped, 56 subtests`; `3.12 unittest`: `61 OK (skipped=1)`; synthetic Gross (`25.00`) vs Net (`23.00`) & conflict rejection verified via unified controller | Slice `3G` blocked on disk headroom (`2.3 GiB` free) + offline arm64 3.12 Metal wheel bundle |
