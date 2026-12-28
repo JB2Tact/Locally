@@ -55,18 +55,32 @@ Instead of resizing on every 256-token boundary (which causes reload thrashing),
 
 ---
 
-## 4. Context Recreation Without Model Weight Reload
+## 4. Context Recreation (Grow & Shrink) Without Model Weight Reload
 
-**Why this matters:** In `llama.cpp`, `llama_model` (immutable quantized weights, `2.50 GB`) and `llama_context` (mutable KV cache + compute scratchpad, `144–1,152 MiB`) are **separate native C objects**. `llama-cpp-python`'s high-level `Llama(...)` class couples both lifetimes together, forcing a `1.0 s` weight reload whenever `n_ctx` changes.
+**Verified in installed `llama-cpp-python 0.3.31`:** Inspection of `llama_cpp._internals` confirms that `Llama` already separates the read-only `2.50 GB` quantized weights (`self._model: LlamaModel`) from the mutable KV context (`self._ctx: LlamaContext`, created via `llama_init_from_model(self._model.model, params)` and destroyed via `llama_free(self.ctx)`). We do **not** need to write custom C++ or raw C-ABI bindings from scratch to support weight-preserving **grow and shrink**.
+
+### Proposed `EmbeddedLlamaBackend.resize_context(new_n_ctx)` Contract
+Under `_gen_lock` (guaranteeing zero active generation):
+1. **Free before allocate:** Close old `self._ctx` (`llama_free`) and old `self._batch` *before* allocating the new context so two KV buffers never coexist in VRAM/RAM.
+2. **Recreate KV + scratch buffers only:** Update `context_params.n_ctx = new_n_ctx` (clamping `n_batch` and `n_ubatch`), instantiate a fresh `LlamaContext(model=self._model, params=context_params)` + `LlamaBatch(...)` reusing the already-resident `2.50 GB` `self._model`, reallocate the small NumPy `input_ids` / `scores` arrays, and reset `n_tokens = 0`.
+3. **Leak-proof lifecycle & OOM rollback:** Track the replacement `_ctx` / `_batch` on an explicit cleanup stack so `backend.close()` releases everything deterministically. If allocating a larger `new_n_ctx` fails with OOM, attempt recovery back to `old_n_ctx` or close cleanly so the backend is never left half-initialized.
+4. **Cross-wheel safety gate:** Because `_internals` is a private `llama-cpp-python` surface, verify attribute compatibility across both pinned wheels (`0.3.31` Windows cu130 and `0.3.38` Mac Metal) via dedicated unit + hardware tests, falling back cleanly to safe full reload if a future wheel changes internal attributes.
 
 ### Two Candidate Options (Trade-Off Analysis)
 
-| Option | Mechanism | Resize Latency | Complexity & Maintenance Risk |
+| Option | Mechanism | Grow / Shrink Latency | Complexity & Maintenance Risk |
 | --- | --- | ---: | --- |
-| **Option A (Recommended first):** Keep high-level `llama_cpp.Llama` with coarse tiers + `min_ctx = 2048` | Reload only on rare tier jump (`>2048` -> `4096`) | `~0.5–1.0 s` (rare) | **Low** — stays inside supported Python API, zero ctypes ABI fragility across wheel upgrades. |
-| **Option B (Profile-gated, D12):** Thin `llama_cpp.llama_cpp` ctypes wrapper splitting `llama_model_load_from_file` from `llama_init_from_model` | Free old `llama_context`, recreate new `llama_context` reusing resident `llama_model*` weights | **`~20–60 ms`** (KV alloc only, `0` weight I/O) | **Medium-High** — binds to internal `llama.cpp` C struct layouts (`llama_context_params`), must be re-verified on every `llama-cpp-python` bump. |
+| **Option A (Fallback):** High-level `llama_cpp.Llama` full reload with coarse tiers | Close and reload full `2.50 GB` model on tier change | `~500–1,000 ms` | **Low** — public API only, zero internal-attribute coupling; unsuitable for frequent shrink. |
+| **Option B (Recommended for Milestone 5.2):** `EmbeddedLlamaBackend.resize_context(new_n_ctx)` via `_internals.LlamaContext` reusing resident `self._model` + Option A fallback | Free old `LlamaContext` (`llama_free`) and allocate new `LlamaContext` (`llama_init_from_model`) without touching `2.50 GB` weights | **`~20–60 ms`** (KV alloc only, `0` weight I/O) | **Medium** — touches private `_internals` (`_ctx`, `_batch`, `_model`), mitigated by strict compatibility checks + Option A fallback + pinned offline wheels. |
 
-- **Recommendation:** Ship Milestone 5.1 (`headroom_provider`) and coarse tiers under **Option A** first; adopt **Option B** only if Phase 5 video/OCR profiling proves context growth occurs frequently enough (`>5%` of wall time) to justify C-ABI coupling (consistent with `D12`).
+### Hysteresis Rules for Shrinking (Preventing Thrashing)
+Even at `~20–60 ms`, shrinking on every single short request can thrash CUDA/Metal allocators. Combine `resize_context` with:
+- **Coarse buckets:** `[1024, 2048, 4096, 8192]` (`min_ctx = 2048` default).
+- **Grow on demand:** Step up immediately to the smallest bucket fitting `prompt_tokens + max_new_tokens` once `headroom_provider` confirms `delta_kv + safety_margin <= free_memory`.
+- **Shrink only on hysteresis triggers:** Step down to `min_ctx` (reclaiming `288 MiB` for `4096 -> 2048`, `864 MiB` for `8192 -> 2048`) only when:
+  1. The scheduler has been **idle for `>= 60 s`**, OR
+  2. **`headroom_provider` signals soft memory pressure**, OR
+  3. **A heavy non-LLM stage (e.g., FFmpeg/OCR) requests a reservation** while `active_n_ctx > min_ctx`.
 
 ---
 
@@ -110,7 +124,7 @@ When `headroom_provider` observes host RAM or GPU VRAM dropping below the safety
 
 1. **Never silently fall back to CPU (`Design Boundary #1` / `R10`).** GPU configs must fail explicitly rather than silently running 10× slower on CPU.
 2. **Tiered Recovery Ladder:**
-   - **Level 1 (Soft Pressure — available `< 1.0 GiB`):** Reject context growth above current `n_ctx`; keep serving requests that fit current `n_ctx`; run `gc.collect()` between turns.
+   - **Level 1 (Soft Pressure — available `< 1.0 GiB`):** Trigger pressure-based `resize_context(min_ctx)` shrink (`~20–60 ms`, reclaiming `288–864 MiB` without unloading weights), reject context growth above `min_ctx`, keep serving requests that fit `min_ctx`, and run `gc.collect()` between turns.
    - **Level 2 (High Pressure — available `< 512 MiB` or sustained swap growth `> 64 MiB`):** Pause new reasoning task admissions (`ResourceLimitError` with actionable message), allow in-flight generation to complete cleanly, and release idle model handles (`scheduler.close()`) if idle timeout expires.
    - **Level 3 (Always-Available Deterministic Core):** Zero-model `Arm D` replay (`replay_verified_skill`) and independent SQLite verification continue working at `< 60 MB` RAM with `0` VRAM — users can always run previously approved procedures even under severe desktop memory pressure.
 
@@ -118,6 +132,7 @@ When `headroom_provider` observes host RAM or GPU VRAM dropping below the safety
 
 ## 9. Proposed Phase 5 Execution Sequence (For Akil Kanwar's Approval)
 
-1. **Milestone 5.1:** Implement cross-platform `headroom_provider` (`host_available`, `commit_headroom`, `gpu_free_vram`, fail-honest `None`) + memory-aware admission tests (no behavioral change to Phase 4 frozen defaults).
-2. **Milestone 5.2:** Wire stage-separated bounded video-frame OCR (`FFmpeg` + `Tesseract`, releasing workers before LLM load) with `D14` mandatory user confirmation for OCR-supplied rule fields.
-3. **Milestone 5.3:** Profile real Phase 5 multi-frame prompt lengths; only then decide between coarse-tier Option A vs ctypes context-only recreation Option B and/or `Q8_0` KV cache under matched `cases_120` + `adversarial_24` benchmarks.
+1. **Milestone 5.1 — Live Cross-Platform `headroom_provider`:** Implement `host_available`, `commit_headroom`, and `gpu_free_vram` (fail-honest `None`) + memory-aware admission tests (no behavioral change to Phase 4 frozen defaults).
+2. **Milestone 5.2 — Weight-Preserving Dynamic Context Grow & Shrink (`resize_context`):** Prototype and benchmark `EmbeddedLlamaBackend.resize_context(new_n_ctx)` (`2048 -> 4096 -> 2048` and `8192 -> 2048`) on both Windows RTX 3060 CUDA (`0.3.31`) and Apple M4 Metal (`0.3.38`), verifying `~20–60 ms` resize latency, actual OS-counter VRAM/unified-RAM reclamation (`-288 MiB` / `-864 MiB`), zero model weight reloads (`load_count == 1`), clean OOM rollback, and hysteresis cooldown triggers.
+3. **Milestone 5.3 — Bounded Local Video-Frame OCR Demonstration:** Wire stage-separated `FFmpeg` + `Tesseract` keyframe OCR (releasing media workers and/or shrinking LLM context before overlap) with `D14` mandatory user confirmation for OCR-supplied rule fields and zero-model `Arm D` replay on new files.
+4. **Milestone 5.4 — Profile-Gated KV Quantization (Optional):** Evaluate `Q8_0` KV cache only if real multi-frame Phase 5 prompts regularly demand `n_ctx >= 8192`, gated on matched `cases_120` + `adversarial_24` parity (`0` wrong reports).
