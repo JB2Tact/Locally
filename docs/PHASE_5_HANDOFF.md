@@ -2,7 +2,7 @@
 
 > **Project Lead:** Akil Kanwar  
 > **Branch:** `phase5/memory-and-dynamic-context` (branched cleanly from `phase4/windows-validation` at `81e1dc3`; Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2) remains untouched)  
-> **Status:** Milestones **5.1**, **5.2**, and **5.3** implemented, unit-tested, and live-verified on Windows RTX 3060 CUDA (**92 passed, 5 skipped, 1 deselected, 63 subtests passed**; `0` failures)  
+> **Status:** Milestones **5.1–5.5 Windows CUDA path** implemented. Portable suite **94 passed, 5 skipped, 1 deselected, 63 subtests passed** (`0` failures). Live 60-task dynamic-resize soak **60/60** accurate, `load_count=1`. Mac Metal `0.3.38` parity, Windows `ffmpeg`/`tesseract` OCR, and Akil's lock-in of D17/D18 remain open.  
 > **Hard Boundaries Preserved:** 100% local in-process inference (no HTTP/daemon/cloud/Ollama/runtime downloads), exact integer-cent math, fail-honest `None` for unknown counters, zero silent CPU fallback, `results/phase1/` and `results/phase2/` untouched.
 
 ---
@@ -15,6 +15,7 @@
 | `5971c03` | **Milestone 5.1** | Live cross-platform `headroom_provider` (`locally/headroom.py`) & discrete GPU cold-load VRAM weight admission (`locally/scheduler.py`, `tests/test_phase5_headroom.py`) |
 | `4daac9a` | **Milestone 5.2** | Weight-preserving dynamic context grow & shrink (`EmbeddedLlamaBackend.resize_context`, `FakeBackend.resize_context`, coarse-tier hysteresis & idle/pressure shrink in `InferenceScheduler`, live RTX 3060 CUDA verification, `tests/test_phase5_dynamic_context.py`) |
 | `a886ed6` | **Milestone 5.3** | `StageMemoryCoordinator` shrink-before-stage reservations (`locally/headroom.py`) & bounded video-frame OCR + `D14` confirmation pipeline (`locally/experiments/video_frames.py`, `tests/test_phase5_stage_reservations_and_ocr.py`) |
+| `ef75ee9` | Handoff checkpoint | `docs/PHASE_5_HANDOFF.md` after Milestones 5.1–5.3 |
 
 ---
 
@@ -99,6 +100,47 @@
 
 ---
 
+### Milestone 5.4 — Live Windows RTX 3060 Dynamic-Resize Soak
+
+**Evidence file:** [`results/phase5/windows/dynamic_resize_soak.json`](../results/phase5/windows/dynamic_resize_soak.json)
+
+Live 60-task soak on the same Windows RTX 3060 CUDA stack (`configs/local.toml`, `use_mmap=false`, `n_ctx` starting at `1024`, tiers `(1024, 2048, 4096)`, `idle_shrink_seconds=1.5`, live `LiveHeadroomProvider`). Three waves of 20: short prompts, medium prompts that grow to `2048`, long prompts that grow to `4096`, then two short prompts that stay at `4096` (hysteresis). Waves 0 and 1 ended with explicit `shrink_context(1024)` plus a `StageMemoryCoordinator` video-stage reservation. Wave 2 ended by waiting for the automatic idle shrink.
+
+| Metric | Result |
+| --- | --- |
+| Completed / exact GBNF JSON | **`60/60` / `60/60`** |
+| Wall time | `74.01 s` |
+| `load_count` | **`1`** (zero weight reloads) |
+| Grows / shrinks / resizes | `6` / `3` / `9`, all `context_only` |
+| Recorded resize latency | `8` samples, median **`24.05 ms`**, max **`28.71 ms`** |
+| Automatic idle shrink | **`1`** (`final_active_n_ctx=1024`) |
+| Stage grants | `2`, reservations released to `0` |
+| Headroom probes / pauses | `60` / **`0`** |
+| PID dedicated VRAM at end (`1024`) | **`2,712.88 MiB`** (matches Milestone 5.2) |
+| PID dedicated VRAM after `close()` | `116.85 MiB` (matches Milestone 5.2) |
+
+Honest limits of this soak:
+- One of the 9 resizes did not contribute a latency sample; the median and max use the 8 captured samples.
+- Process RSS did **not** fall when KV shrank (`1,007.27 MiB` mid-run at `4096` → `1,031.39 MiB` at `1024`). Host RSS is not the KV-reclamation counter; dedicated VRAM is.
+- Swap used rose `9.14 MiB` (`177.41` → `186.55`), below the `128 MiB` sustained-paging threshold. `sustained_paging` did not fire.
+- Windows handle count rose during CUDA load (`206` → `394`) and was `387` after `close()` because the CUDA runtime stays loaded in-process. Mid-to-end handle delta was `+1`.
+- NVML free VRAM after close (`10,614.42 MiB`) was `65.51 MiB` below the pre-load reading. PID dedicated VRAM after close matched the earlier single-resize run.
+- Prompts were synthetic decision cases. This does not certify general office automation or video comprehension.
+
+Still open for Milestone 5.4: macOS Apple Silicon Metal parity on `llama-cpp-python 0.3.38` (`python3.13` pytest + `python3.12` unittest), and a live Windows `ffmpeg`+`tesseract` OCR run if those binaries are provisioned.
+
+### Milestone 5.5 — Opt-in CLI Flags (Windows, fake-mode verified)
+
+`phase4-eval` now accepts `--live-headroom`, `--dynamic-ctx`, and `--idle-shrink-seconds`. Defaults stay off, so a frozen Phase 4 invocation is unchanged. Summary JSON always includes `phase5_runtime`.
+
+Verified on this host:
+- Default `phase4-eval --mode fake --arms C --limit 1`: exit `0`, `live_headroom_enabled=false`, `dynamic_ctx_enabled=false`, `headroom_probe_count=0`, `load_count=1`, `0` runtime errors.
+- Opt-in `phase4-eval --mode fake --arms C --limit 3 --live-headroom --dynamic-ctx --idle-shrink-seconds 2.0`: exit `0`, Arm C **`3/3`**, `0` wrong published reports, `live_headroom_enabled=true`, `dynamic_ctx_enabled=true`, `headroom_probe_count=1`, `headroom_pause_count=0`, `load_count=1`. Short suite prompts stayed at the fake config's `n_ctx=2048`, so this smoke run did not itself exercise a live grow.
+
+D17 and D18 are **not** locked in `docs/DECISIONS.md`. That waits for Akil Kanwar's review. No Phase 5 PR was opened; Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2) was left untouched. Nothing on this branch was pushed.
+
+---
+
 ## 3. Current Verified Test Suite Status
 
 Run on Windows x64 inside the offline Phase 4/5 CUDA venv (`Python 3.11`, `pytest 9.2.0`, `llama-cpp-python 0.3.31`):
@@ -109,33 +151,22 @@ $env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
 & $py -B -m pytest -p no:cacheprovider -q -ra -m "not hardware"
 ```
 
-**Actual verified result at HEAD (`a886ed6`):**
-- **`92 passed, 5 skipped, 1 deselected, 63 subtests passed`** (`0` failures)
+**Actual verified result after Milestone 5.5:**
+- **`94 passed, 5 skipped, 1 deselected, 63 subtests passed`** (`0` failures)
 - Breakdown of the `5` expected environment skips:
   - `2` Windows non-elevated symlink skips (`tests/test_config.py`, `tests/test_d10_video_experiment.py`)
   - `1` local `ffmpeg` + `tesseract` binary skip (`tests/test_d10_video_experiment.py`)
   - `2` macOS-only Darwin network audit skips (`tests/test_network_audit.py`)
-- `+14` brand-new Phase 5 portable tests (`5` in `test_phase5_headroom.py`, `5` in `test_phase5_dynamic_context.py`, `4` in `test_phase5_stage_reservations_and_ocr.py`).
+- `+16` brand-new Phase 5 portable tests (`5` in `test_phase5_headroom.py`, `5` in `test_phase5_dynamic_context.py`, `4` in `test_phase5_stage_reservations_and_ocr.py`, `2` in `test_phase5_cli_and_integration.py`).
 
 ---
 
 ## 4. Remaining Phase 5 Work (Next Session Resume Plan)
 
-### Milestone 5.4 — Cross-Platform Live Validation & Soak Stress
-1. **Windows CUDA Phase 5 Dynamic-Resize Soak:** Run a bounded multi-tier live CUDA soak (`50–100` alternating short `1024` / medium `2048` / long `4096` tasks with live `LiveHeadroomProvider` + `dynamic_ctx_sizing=True` + `idle_shrink_seconds`) in a disposable `%LOCALAPPDATA%\Locally\...` workspace, verifying:
-   - `load_count == 1`, zero VRAM/RSS drift, zero handle leaks, `100%` GBNF/schema accuracy across resizes.
-2. **macOS Apple Silicon Metal Parity Verification (`llama-cpp-python 0.3.38`):**
-   - Pull `phase5/memory-and-dynamic-context` on Akil Kanwar's Mac (`python3.13` pytest + `python3.12` unittest).
-   - Verify `EmbeddedLlamaBackend.resize_context` on `0.3.38` Metal: confirm whether `context_only` succeeds directly on `0.3.38` (or triggers `full_reload_fallback`), measure Metal resize latency (`ms`) and unified memory reclamation (`psutil` + `vm_stat`), and confirm `gpu_free_bytes is None` (zero double-counting).
-3. **Optional Live Video OCR on Windows (`ffmpeg` + `tesseract`):** If local offline `ffmpeg` and `tesseract` binaries are provisioned on Windows, run `tests/test_d10_video_experiment.py` end-to-end without the binary skip (already proven on macOS in Phase 3 `D10`).
-
-### Milestone 5.5 — CLI Integration, Decision Log & Final PR Preparation
-1. **CLI opt-in flags (`locally/__main__.py`):** Wire optional `--live-headroom` and `--dynamic-ctx` flags (keeping Phase 4 defaults 100% backward-compatible) so operators can run `phase4-eval` / workflows with live `LiveHeadroomProvider` and tiered dynamic context sizing.
-2. **Documentation refresh:**
-   - Record **D17** (live cross-platform `headroom_provider` + cold-load VRAM weight admission) and **D18** (weight-preserving `_internals.LlamaContext` dynamic grow/shrink + `StageMemoryCoordinator` shrink-before-stage) in `docs/DECISIONS.md` once Akil Kanwar reviews and locks them in.
-   - Refresh `docs/PROGRESS.md` with Phase 5 evidence tables (keeping Phase 1–4 historical records intact).
-3. **PR sequencing:**
-   - Wait for Akil Kanwar's review/approval on Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2) (`phase4/windows-validation` → `phase3/mac-hardening`) before opening a Phase 5 PR from `phase5/memory-and-dynamic-context`.
+1. **macOS Apple Silicon Metal Parity (`llama-cpp-python 0.3.38`):** Run `python3.13` pytest and `python3.12` unittest on the Mac. Confirm whether `resize_context` stays `context_only` on `0.3.38` or falls back to `full_reload_fallback`. Measure resize latency and unified-memory reclamation, and confirm `gpu_free_bytes is None`.
+2. **Optional live Windows `ffmpeg`+`tesseract` OCR:** The D10 test is still skipped on this Windows host because those binaries are not on `PATH`.
+3. **Decision lock-in:** After Akil Kanwar reviews, record D17 (live headroom + cold-load VRAM admission) and D18 (weight-preserving resize + shrink-before-stage) in `docs/DECISIONS.md`, and refresh `docs/PROGRESS.md` without rewriting Phase 1–4 history.
+4. **PR sequencing:** Do not open a Phase 5 PR until Akil Kanwar reviews Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2). Do not push unless asked.
 
 ---
 

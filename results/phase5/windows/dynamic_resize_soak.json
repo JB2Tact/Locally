@@ -1,0 +1,78 @@
+{
+  "schema_version": "phase5_dynamic_resize_soak_v1",
+  "evidence_category": "live_workflow",
+  "platform": "windows_cuda",
+  "os": "Windows x64 10.0.26200",
+  "accelerator": "NVIDIA GeForce RTX 3060 12 GB",
+  "driver": "610.60",
+  "interpreter": "CPython 3.11.4",
+  "binding": "llama-cpp-python 0.3.31 cu130",
+  "model": "Qwen3-4B-Instruct-2507 Q4_K_M",
+  "config": "configs/local.toml",
+  "use_mmap": false,
+  "n_gpu_layers": -1,
+  "min_ctx": 1024,
+  "max_ctx": 4096,
+  "context_tiers": [1024, 2048, 4096],
+  "idle_shrink_seconds": 1.5,
+  "live_headroom": true,
+  "tasks_total": 60,
+  "tasks_completed": 60,
+  "tasks_accurate_json": 60,
+  "wall_seconds": 74.01,
+  "load_count": 1,
+  "generate_count": 60,
+  "reset_count": 60,
+  "context_grow_count": 6,
+  "context_shrink_count": 3,
+  "context_resize_count": 9,
+  "last_resize_mode": "context_only",
+  "final_active_n_ctx": 1024,
+  "auto_idle_shrinks_observed": 1,
+  "stage_grants": 2,
+  "headroom_probe_count": 60,
+  "headroom_pause_count": 0,
+  "resize_ms_recorded_samples": 8,
+  "resize_ms_median": 24.05,
+  "resize_ms_max": 28.71,
+  "resize_ms_samples": [24.376, 28.708, 17.236, 18.153, 26.945, 18.144, 27.286, 23.715],
+  "snapshots": {
+    "start_before_load": {
+      "rss_mb": 47.28,
+      "handles": 206,
+      "swap_used_mb": 177.41,
+      "pid_dedicated_vram_mb": 0.0,
+      "nvml_free_vram_mb": 10679.93
+    },
+    "mid_after_wave_1": {
+      "rss_mb": 1007.27,
+      "handles": 394,
+      "swap_used_mb": 184.59,
+      "pid_dedicated_vram_mb": 3176.89,
+      "nvml_free_vram_mb": 7482.29
+    },
+    "end_before_close_at_1024": {
+      "rss_mb": 1031.39,
+      "handles": 395,
+      "swap_used_mb": 186.55,
+      "pid_dedicated_vram_mb": 2712.88,
+      "nvml_free_vram_mb": 8018.42
+    },
+    "after_close": {
+      "rss_mb": 618.71,
+      "handles": 387,
+      "swap_used_mb": 186.55,
+      "pid_dedicated_vram_mb": 116.85,
+      "nvml_free_vram_mb": 10614.42
+    }
+  },
+  "observations": [
+    "PID dedicated VRAM at end (n_ctx=1024) was 2712.88 MiB, matching the earlier Milestone 5.2 1024-context measurement.",
+    "Swap used rose by 9.14 MiB over 74.01 s, below the 128 MiB sustained-paging threshold; headroom_pause_count stayed 0.",
+    "Process RSS did not fall when KV shrank from 4096 to 1024; host RSS is not a KV-reclamation counter. Dedicated VRAM is.",
+    "Windows handle count rose during CUDA load (206 -> 394) and was 387 after close because the CUDA runtime remains loaded in-process. Mid-to-end handle delta was +1, not a monotonic per-wave leak.",
+    "One of the 9 recorded resizes did not contribute a latency sample; 8 samples were captured. Median and max are from those 8 samples.",
+    "NVML free VRAM after close (10614.42 MiB) was 65.51 MiB below the pre-load reading (10679.93 MiB); PID dedicated VRAM after close was 116.85 MiB, matching Milestone 5.2.",
+    "This soak used synthetic GBNF decision prompts. It does not certify general office automation or video comprehension."
+  ]
+}
