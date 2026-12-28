@@ -13,13 +13,14 @@ Design boundaries:
 
 from __future__ import annotations
 
+import contextlib
 import re
 import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Sequence
 
 from locally.errors import LocallyError
 from locally.roles import BoundedObservation
@@ -148,6 +149,9 @@ def extract_video_frame_observations(
     workspace_root: Path,
     workspace_id: str,
     limits: VideoLimits | None = None,
+    reservation_coordinator: Any | None = None,
+    frame_decoder: Callable[[Path, VideoLimits], tuple[float | None, Sequence[tuple[float, bytes]]]] | None = None,
+    ocr_runner: Callable[[bytes, int, int, float], str] | None = None,
 ) -> VideoExtractionResult:
     """Decode bounded downscaled keyframes from a confined local video and extract untrusted OCR observations."""
     t_all0 = time.perf_counter()
@@ -179,181 +183,231 @@ def extract_video_frame_observations(
     source_digest = sha256_file(resolved)
     validate_and_hash_ms = round((time.perf_counter() - t_val0) * 1000.0, 3)
 
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise VideoInputError("Local ffmpeg binary not found on PATH.")
-    tesseract = shutil.which("tesseract")
-    if not tesseract:
-        raise VideoInputError("Local tesseract binary not found on PATH.")
+    ffmpeg: str | None = None
+    tesseract: str | None = None
+    if frame_decoder is None:
+        ffmpeg = shutil.which("ffmpeg")
+        if not ffmpeg:
+            raise VideoInputError("Local ffmpeg binary not found on PATH.")
+    if ocr_runner is None:
+        tesseract = shutil.which("tesseract")
+        if not tesseract:
+            raise VideoInputError("Local tesseract binary not found on PATH.")
 
-    t_probe0 = time.perf_counter()
-    duration_seconds: float | None = None
-    ffprobe = shutil.which("ffprobe")
-    if ffprobe:
-        duration_seconds = _probe_duration_seconds(ffprobe, resolved, timeout_seconds=5.0)
-        if duration_seconds is not None and duration_seconds > lim.max_duration_seconds:
-            raise VideoInputError(
-                f"Video duration ({duration_seconds:.2f}s) exceeds max_duration_seconds ({lim.max_duration_seconds:.2f}s)."
-            )
-    else:
-        limitations.append("ffprobe_unavailable_duration_unverified")
-    probe_ms = round((time.perf_counter() - t_probe0) * 1000.0, 3)
-
-    # Stream fixed-size downscaled RGB24 frames via offline file-only protocol whitelist.
-    w, h = lim.target_width, lim.target_height
-    frame_bytes = w * h * 3
-    if frame_bytes > lim.max_decoded_bytes:
-        raise VideoInputError(
-            f"Single decoded frame ({frame_bytes} bytes) exceeds max_decoded_bytes ({lim.max_decoded_bytes})."
+    stage_ctx = (
+        reservation_coordinator.reserve_stage(
+            "video_frame_ocr",
+            required_host_bytes=lim.max_decoded_bytes,
         )
-
-    vf = (
-        f"fps={lim.sample_fps},"
-        f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
-        f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:white"
-    )
-    frame_step_ms = int(round(1000.0 / max(lim.sample_fps, 0.01)))
-
-    t_dec0 = time.perf_counter()
-    proc = subprocess.Popen(
-        [
-            ffmpeg,
-            "-nostdin",
-            "-v",
-            "error",
-            "-protocol_whitelist",
-            "file",
-            "-i",
-            str(resolved),
-            "-vf",
-            vf,
-            "-frames:v",
-            str(lim.max_frames),
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-",
-        ],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        if reservation_coordinator is not None
+        else contextlib.nullcontext()
     )
 
-    retained_keyframes: list[dict[str, Any]] = []
-    frames_decoded = 0
-    total_decoded_bytes = 0
-    peak_buffer_bytes = 0
-    prev_frame: bytes | None = None
-    assert proc.stdout is not None
-
-    try:
-        while frames_decoded < lim.max_frames:
-            if total_decoded_bytes + frame_bytes > lim.max_decoded_bytes:
-                limitations.append("decoded_byte_cap_reached")
-                break
-            chunk = proc.stdout.read(frame_bytes)
-            if not chunk or len(chunk) < frame_bytes:
-                break
-            start_ms = frames_decoded * frame_step_ms
-            end_ms = start_ms + frame_step_ms
-            frames_decoded += 1
-            total_decoded_bytes += len(chunk)
-
-            if prev_frame is None:
-                retained_keyframes.append(
-                    {"start_ms": start_ms, "end_ms": end_ms, "rgb": chunk}
-                )
+    with stage_ctx:
+        t_probe0 = time.perf_counter()
+        duration_seconds: float | None = None
+        if frame_decoder is None:
+            ffprobe = shutil.which("ffprobe")
+            if ffprobe:
+                duration_seconds = _probe_duration_seconds(ffprobe, resolved, timeout_seconds=5.0)
+                if duration_seconds is not None and duration_seconds > lim.max_duration_seconds:
+                    raise VideoInputError(
+                        f"Video duration ({duration_seconds:.2f}s) exceeds max_duration_seconds ({lim.max_duration_seconds:.2f}s)."
+                    )
             else:
-                mae = _frame_mae(prev_frame, chunk)
-                if mae >= lim.change_threshold_mae:
+                limitations.append("ffprobe_unavailable_duration_unverified")
+        probe_ms = round((time.perf_counter() - t_probe0) * 1000.0, 3)
+
+        # Stream fixed-size downscaled RGB24 frames via offline file-only protocol whitelist.
+        w, h = lim.target_width, lim.target_height
+        frame_bytes = w * h * 3
+        if frame_bytes > lim.max_decoded_bytes:
+            raise VideoInputError(
+                f"Single decoded frame ({frame_bytes} bytes) exceeds max_decoded_bytes ({lim.max_decoded_bytes})."
+            )
+
+        frame_step_ms = int(round(1000.0 / max(lim.sample_fps, 0.01)))
+        retained_keyframes: list[dict[str, Any]] = []
+        frames_decoded = 0
+        total_decoded_bytes = 0
+        peak_buffer_bytes = 0
+        prev_frame: bytes | None = None
+
+        t_dec0 = time.perf_counter()
+        if frame_decoder is not None:
+            duration_seconds, decoded_stream = frame_decoder(resolved, lim)
+            if duration_seconds is not None and duration_seconds > lim.max_duration_seconds:
+                raise VideoInputError(
+                    f"Video duration ({duration_seconds:.2f}s) exceeds max_duration_seconds ({lim.max_duration_seconds:.2f}s)."
+                )
+            for ts_sec, chunk in decoded_stream:
+                if frames_decoded >= lim.max_frames:
+                    break
+                if total_decoded_bytes + len(chunk) > lim.max_decoded_bytes:
+                    limitations.append("decoded_byte_cap_reached")
+                    break
+                start_ms = int(round(ts_sec * 1000.0))
+                end_ms = start_ms + frame_step_ms
+                frames_decoded += 1
+                total_decoded_bytes += len(chunk)
+                if prev_frame is None:
                     retained_keyframes.append(
                         {"start_ms": start_ms, "end_ms": end_ms, "rgb": chunk}
                     )
                 else:
-                    # Extend end timestamp of the current unchanged visual segment.
-                    retained_keyframes[-1]["end_ms"] = end_ms
-            prev_frame = chunk
-            cur_buf = sum(len(k["rgb"]) for k in retained_keyframes)
-            if cur_buf > peak_buffer_bytes:
-                peak_buffer_bytes = cur_buf
-    finally:
-        proc.stdout.close()
-        try:
-            stderr_bytes = proc.stderr.read() if proc.stderr else b""
-            if proc.stderr:
-                proc.stderr.close()
-            rc = proc.wait(timeout=lim.decode_timeout_seconds)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            proc.wait()
-            raise VideoInputError("ffmpeg frame decode timed out.")
-
-    if rc != 0 and frames_decoded == 0:
-        err_msg = stderr_bytes.decode("utf-8", errors="replace").strip()
-        raise VideoInputError(f"ffmpeg failed to decode local video (exit {rc}): {err_msg}")
-    decode_and_dedup_ms = round((time.perf_counter() - t_dec0) * 1000.0, 3)
-
-    # Run local OCR ONLY on retained distinct keyframes and deduplicate identical text excerpts.
-    t_ocr0 = time.perf_counter()
-    observations: list[BoundedObservation] = []
-    last_text: str | None = None
-    for idx, kf in enumerate(retained_keyframes, start=1):
-        text = _ocr_rgb_frame(
-            tesseract,
-            kf["rgb"],
-            width=w,
-            height=h,
-            timeout_seconds=lim.ocr_timeout_seconds,
-        )
-        # Release RGB bytes immediately after OCR to minimize peak residency.
-        kf["rgb"] = b""
-        if not text:
-            continue
-        clipped = text[: lim.max_excerpt_chars]
-        if clipped == last_text and observations:
-            prev_ob = observations[-1]
-            observations[-1] = BoundedObservation(
-                obs_id=prev_ob.obs_id,
-                start_ms=prev_ob.start_ms,
-                end_ms=kf["end_ms"],
-                text=prev_ob.text,
-                annotation_trusted=False,
-                workspace_id=workspace_id,
-                source_digest=source_digest,
+                    mae = _frame_mae(prev_frame, chunk)
+                    if mae >= lim.change_threshold_mae:
+                        retained_keyframes.append(
+                            {"start_ms": start_ms, "end_ms": end_ms, "rgb": chunk}
+                        )
+                    else:
+                        retained_keyframes[-1]["end_ms"] = end_ms
+                prev_frame = chunk
+                cur_buf = sum(len(k["rgb"]) for k in retained_keyframes)
+                if cur_buf > peak_buffer_bytes:
+                    peak_buffer_bytes = cur_buf
+        else:
+            assert ffmpeg is not None
+            vf = (
+                f"fps={lim.sample_fps},"
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:white"
             )
-            continue
-        last_text = clipped
-        observations.append(
-            BoundedObservation(
-                obs_id=f"vid-{idx:03d}",
-                start_ms=kf["start_ms"],
-                end_ms=kf["end_ms"],
-                text=clipped,
-                annotation_trusted=False,
-                workspace_id=workspace_id,
-                source_digest=source_digest,
+            proc = subprocess.Popen(
+                [
+                    ffmpeg,
+                    "-nostdin",
+                    "-v",
+                    "error",
+                    "-protocol_whitelist",
+                    "file",
+                    "-i",
+                    str(resolved),
+                    "-vf",
+                    vf,
+                    "-frames:v",
+                    str(lim.max_frames),
+                    "-f",
+                    "rawvideo",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-",
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
             )
-        )
-    ocr_ms = round((time.perf_counter() - t_ocr0) * 1000.0, 3)
-    total_ms = round((time.perf_counter() - t_all0) * 1000.0, 3)
+            assert proc.stdout is not None
+            try:
+                while frames_decoded < lim.max_frames:
+                    if total_decoded_bytes + frame_bytes > lim.max_decoded_bytes:
+                        limitations.append("decoded_byte_cap_reached")
+                        break
+                    chunk = proc.stdout.read(frame_bytes)
+                    if not chunk or len(chunk) < frame_bytes:
+                        break
+                    start_ms = frames_decoded * frame_step_ms
+                    end_ms = start_ms + frame_step_ms
+                    frames_decoded += 1
+                    total_decoded_bytes += len(chunk)
 
-    return VideoExtractionResult(
-        modality="video_ocr_experimental",
-        source_path=resolved,
-        source_digest=source_digest,
-        duration_seconds=duration_seconds,
-        frames_decoded=frames_decoded,
-        frames_retained=len(retained_keyframes),
-        peak_buffer_bytes=peak_buffer_bytes,
-        total_decoded_bytes=total_decoded_bytes,
-        observations=tuple(observations),
-        stage_timings_ms={
-            "validate_and_hash_ms": validate_and_hash_ms,
-            "probe_ms": probe_ms,
-            "decode_and_dedup_ms": decode_and_dedup_ms,
-            "ocr_ms": ocr_ms,
-            "total_ms": total_ms,
-        },
-        limitations=tuple(limitations),
-    )
+                    if prev_frame is None:
+                        retained_keyframes.append(
+                            {"start_ms": start_ms, "end_ms": end_ms, "rgb": chunk}
+                        )
+                    else:
+                        mae = _frame_mae(prev_frame, chunk)
+                        if mae >= lim.change_threshold_mae:
+                            retained_keyframes.append(
+                                {"start_ms": start_ms, "end_ms": end_ms, "rgb": chunk}
+                            )
+                        else:
+                            retained_keyframes[-1]["end_ms"] = end_ms
+                    prev_frame = chunk
+                    cur_buf = sum(len(k["rgb"]) for k in retained_keyframes)
+                    if cur_buf > peak_buffer_bytes:
+                        peak_buffer_bytes = cur_buf
+            finally:
+                proc.stdout.close()
+                try:
+                    stderr_bytes = proc.stderr.read() if proc.stderr else b""
+                    if proc.stderr:
+                        proc.stderr.close()
+                    rc = proc.wait(timeout=lim.decode_timeout_seconds)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                    raise VideoInputError("ffmpeg frame decode timed out.")
+
+            if rc != 0 and frames_decoded == 0:
+                err_msg = stderr_bytes.decode("utf-8", errors="replace").strip()
+                raise VideoInputError(f"ffmpeg failed to decode local video (exit {rc}): {err_msg}")
+        decode_and_dedup_ms = round((time.perf_counter() - t_dec0) * 1000.0, 3)
+
+        # Run local OCR ONLY on retained distinct keyframes and deduplicate identical text excerpts.
+        t_ocr0 = time.perf_counter()
+        observations: list[BoundedObservation] = []
+        last_text: str | None = None
+        for idx, kf in enumerate(retained_keyframes, start=1):
+            if ocr_runner is not None:
+                text = " ".join(ocr_runner(kf["rgb"], w, h, lim.ocr_timeout_seconds).split())
+            else:
+                assert tesseract is not None
+                text = _ocr_rgb_frame(
+                    tesseract,
+                    kf["rgb"],
+                    width=w,
+                    height=h,
+                    timeout_seconds=lim.ocr_timeout_seconds,
+                )
+            # Release RGB bytes immediately after OCR to minimize peak residency.
+            kf["rgb"] = b""
+            if not text:
+                continue
+            clipped = text[: lim.max_excerpt_chars]
+            if clipped == last_text and observations:
+                prev_ob = observations[-1]
+                observations[-1] = BoundedObservation(
+                    obs_id=prev_ob.obs_id,
+                    start_ms=prev_ob.start_ms,
+                    end_ms=kf["end_ms"],
+                    text=prev_ob.text,
+                    annotation_trusted=False,
+                    workspace_id=workspace_id,
+                    source_digest=source_digest,
+                )
+                continue
+            last_text = clipped
+            observations.append(
+                BoundedObservation(
+                    obs_id=f"vid-{idx:03d}",
+                    start_ms=kf["start_ms"],
+                    end_ms=kf["end_ms"],
+                    text=clipped,
+                    annotation_trusted=False,
+                    workspace_id=workspace_id,
+                    source_digest=source_digest,
+                )
+            )
+        ocr_ms = round((time.perf_counter() - t_ocr0) * 1000.0, 3)
+        total_ms = round((time.perf_counter() - t_all0) * 1000.0, 3)
+
+        return VideoExtractionResult(
+            modality="video_ocr_experimental",
+            source_path=resolved,
+            source_digest=source_digest,
+            duration_seconds=duration_seconds,
+            frames_decoded=frames_decoded,
+            frames_retained=len(retained_keyframes),
+            peak_buffer_bytes=peak_buffer_bytes,
+            total_decoded_bytes=total_decoded_bytes,
+            observations=tuple(observations),
+            stage_timings_ms={
+                "validate_and_hash_ms": validate_and_hash_ms,
+                "probe_ms": probe_ms,
+                "decode_and_dedup_ms": decode_and_dedup_ms,
+                "ocr_ms": ocr_ms,
+                "total_ms": total_ms,
+            },
+            limitations=tuple(limitations),
+        )

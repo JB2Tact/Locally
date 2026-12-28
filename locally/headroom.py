@@ -9,14 +9,16 @@ Design boundaries:
 
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import sys
 import threading
 import time
 from dataclasses import dataclass
-from typing import Callable
+from typing import Any, Callable, Iterator
 
 from locally.config import AppConfig
+from locally.errors import ResourceLimitError
 from locally.scheduler import HeadroomSnapshot
 
 HostProbeFn = Callable[[], tuple[int | None, int | None]]
@@ -286,3 +288,142 @@ def build_headroom_provider(
         gpu_probe=gpu_probe,
         monotonic_fn=monotonic_fn,
     )
+
+
+# ---------------------------------------------------------------------------
+# Phase 5 Milestone 5.3: Stage-level memory reservations + shrink coordination
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class StageReservationGrant:
+    """Active memory reservation grant held by a non-LLM local stage (e.g., video decode / OCR)."""
+
+    stage_name: str
+    reserved_host_bytes: int
+    reserved_gpu_bytes: int
+    triggered_context_shrink: bool = False
+
+
+class StageMemoryCoordinator:
+    """Coordinates memory reservations for bounded local stages (video decode, OCR) alongside InferenceScheduler.
+
+    If live headroom is tight before a stage begins and an InferenceScheduler is attached with
+    an expanded KV context (> min_ctx), automatically invokes weight-preserving
+    ``scheduler.shrink_context()`` first, re-probes headroom, and fails closed with
+    ``ResourceLimitError`` if headroom remains insufficient or sustained paging is detected.
+    """
+
+    def __init__(
+        self,
+        *,
+        headroom_provider: Callable[..., HeadroomSnapshot] | None = None,
+        scheduler: Any | None = None,
+        safety_margin_bytes: int = 256 * 1024 * 1024,
+    ) -> None:
+        self._headroom_provider = headroom_provider
+        self._scheduler = scheduler
+        self._safety_margin_bytes = max(0, int(safety_margin_bytes))
+        self._lock = threading.Lock()
+        self._reserved_host_bytes = 0
+        self._reserved_gpu_bytes = 0
+
+    @property
+    def reserved_bytes(self) -> int:
+        with self._lock:
+            return self._reserved_host_bytes
+
+    @property
+    def reserved_gpu_bytes(self) -> int:
+        with self._lock:
+            return self._reserved_gpu_bytes
+
+    def _probe(self, *, force_refresh: bool = False) -> HeadroomSnapshot | None:
+        if self._headroom_provider is None:
+            return None
+        try:
+            return self._headroom_provider(force_refresh=force_refresh)
+        except TypeError:
+            return self._headroom_provider()
+
+    def _fits(
+        self,
+        snap: HeadroomSnapshot | None,
+        *,
+        needed_host: int,
+        needed_gpu: int,
+    ) -> tuple[bool, str]:
+        if snap is None:
+            return True, ""
+        if snap.sustained_paging:
+            return False, "Stage paused due to sustained host paging."
+        if (
+            snap.host_available_bytes is not None
+            and snap.host_available_bytes < needed_host
+        ):
+            return (
+                False,
+                f"Insufficient host headroom for stage ({snap.host_available_bytes} < {needed_host} bytes).",
+            )
+        if (
+            needed_gpu > 0
+            and snap.gpu_free_bytes is not None
+            and snap.gpu_free_bytes < needed_gpu
+        ):
+            return (
+                False,
+                f"Insufficient GPU headroom for stage ({snap.gpu_free_bytes} < {needed_gpu} bytes).",
+            )
+        return True, ""
+
+    @contextlib.contextmanager
+    def reserve_stage(
+        self,
+        stage_name: str,
+        *,
+        required_host_bytes: int,
+        required_gpu_bytes: int = 0,
+    ) -> Iterator[StageReservationGrant]:
+        """Acquire a bounded memory reservation for a non-LLM stage and guarantee release on exit."""
+        req_host = max(0, int(required_host_bytes))
+        req_gpu = max(0, int(required_gpu_bytes))
+        triggered_shrink = False
+
+        with self._lock:
+            needed_host = self._reserved_host_bytes + req_host + self._safety_margin_bytes
+            needed_gpu = (self._reserved_gpu_bytes + req_gpu + self._safety_margin_bytes) if req_gpu > 0 else 0
+
+        snap = self._probe(force_refresh=False)
+        ok, reason = self._fits(snap, needed_host=needed_host, needed_gpu=needed_gpu)
+
+        # If headroom is tight (and not sustained paging), try shrinking expanded LLM KV cache first.
+        if (
+            not ok
+            and (snap is None or not snap.sustained_paging)
+            and self._scheduler is not None
+            and hasattr(self._scheduler, "shrink_context")
+        ):
+            stats = getattr(self._scheduler, "stats", None)
+            min_ctx = getattr(self._scheduler, "_min_ctx", 256)
+            if stats is not None and getattr(stats, "active_n_ctx", 0) > min_ctx:
+                self._scheduler.shrink_context(min_ctx)
+                triggered_shrink = True
+                snap = self._probe(force_refresh=True)
+                ok, reason = self._fits(snap, needed_host=needed_host, needed_gpu=needed_gpu)
+
+        if not ok:
+            raise ResourceLimitError(f"Stage {stage_name!r} rejected: {reason}")
+
+        with self._lock:
+            self._reserved_host_bytes += req_host
+            self._reserved_gpu_bytes += req_gpu
+        try:
+            yield StageReservationGrant(
+                stage_name=stage_name,
+                reserved_host_bytes=req_host,
+                reserved_gpu_bytes=req_gpu,
+                triggered_context_shrink=triggered_shrink,
+            )
+        finally:
+            with self._lock:
+                self._reserved_host_bytes = max(0, self._reserved_host_bytes - req_host)
+                self._reserved_gpu_bytes = max(0, self._reserved_gpu_bytes - req_gpu)
