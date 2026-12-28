@@ -16,6 +16,7 @@ from locally.inference.fake import FakeBackend
 from locally.scheduler import (
     HeadroomSnapshot,
     InferenceScheduler,
+    MemoryBudget,
     ScheduledTaskSpec,
 )
 
@@ -321,6 +322,213 @@ class TestPhase5DynamicContext(unittest.TestCase):
             ],
         )
         backend.close()
+
+    def test_6_growth_refused_when_live_gpu_headroom_cannot_fit_delta_kv(self) -> None:
+        cfg = build_fake_config(REPO_ROOT, n_ctx=1024, n_batch=256, n_ubatch=128)
+        gpu_free = [9_000_000_000]
+        backend = FakeBackend()
+        sched = InferenceScheduler(
+            backend=backend,
+            config=cfg,
+            memory_budget=MemoryBudget.for_config(cfg, unified_memory=False),
+            dynamic_ctx_sizing=True,
+            prefer_context_resize=True,
+            min_ctx=1024,
+            max_ctx=8192,
+            context_tiers=(1024, 2048, 4096, 8192),
+            headroom_provider=lambda: HeadroomSnapshot(
+                host_available_bytes=8_000_000_000,
+                gpu_free_bytes=gpu_free[0],
+                sustained_paging=False,
+            ),
+        )
+        try:
+            r1 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-admit-small",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short prompt"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r1.status, "completed")
+            self.assertEqual(sched.stats.active_n_ctx, 1024)
+
+            # 700 MB free: enough for already-loaded incremental dispatch (~640 MB),
+            # not enough for 1024 -> 4096 delta KV (~432 MiB) + 512 MiB safety margin.
+            gpu_free[0] = 700_000_000
+            r2 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-admit-refuse",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="word " * 2200),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r2.status, "failed")
+            self.assertIsInstance(r2.error, ResourceLimitError)
+            self.assertEqual(sched.stats.load_count, 1)
+            self.assertEqual(sched.stats.active_n_ctx, 1024)
+            self.assertEqual(sched.stats.context_grow_count, 0)
+            self.assertGreaterEqual(sched.stats.headroom_pause_count, 1)
+
+            # Short work that still fits 1024 continues after the refused grow.
+            r3 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-admit-still-serves",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short again"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r3.status, "completed")
+            self.assertEqual(sched.stats.active_n_ctx, 1024)
+            self.assertEqual(sched.stats.load_count, 1)
+        finally:
+            sched.close()
+
+    def test_7_unknown_gpu_headroom_does_not_block_growth_and_sufficient_headroom_allows_it(self) -> None:
+        cfg = build_fake_config(REPO_ROOT, n_ctx=1024, n_batch=256, n_ubatch=128)
+
+        sched_unknown = InferenceScheduler(
+            backend=FakeBackend(),
+            config=cfg,
+            memory_budget=MemoryBudget.for_config(cfg, unified_memory=False),
+            dynamic_ctx_sizing=True,
+            prefer_context_resize=True,
+            min_ctx=1024,
+            max_ctx=8192,
+            context_tiers=(1024, 2048, 4096, 8192),
+            headroom_provider=lambda: HeadroomSnapshot(
+                host_available_bytes=8_000_000_000,
+                gpu_free_bytes=None,
+                sustained_paging=False,
+            ),
+        )
+        try:
+            r_unknown = sched_unknown.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-unknown-gpu",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="word " * 2200),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r_unknown.status, "completed")
+            self.assertEqual(sched_unknown.stats.active_n_ctx, 4096)
+            self.assertEqual(sched_unknown.stats.load_count, 1)
+        finally:
+            sched_unknown.close()
+
+        gpu_free = [9_000_000_000]
+        sched_ok = InferenceScheduler(
+            backend=FakeBackend(),
+            config=cfg,
+            memory_budget=MemoryBudget.for_config(cfg, unified_memory=False),
+            dynamic_ctx_sizing=True,
+            prefer_context_resize=True,
+            min_ctx=1024,
+            max_ctx=8192,
+            context_tiers=(1024, 2048, 4096, 8192),
+            headroom_provider=lambda: HeadroomSnapshot(
+                host_available_bytes=8_000_000_000,
+                gpu_free_bytes=gpu_free[0],
+                sustained_paging=False,
+            ),
+        )
+        try:
+            r_load = sched_ok.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-enough-load",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short prompt"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r_load.status, "completed")
+            # After weights are resident, 2 GB free is enough for the 1024 -> 4096 delta.
+            gpu_free[0] = 2_000_000_000
+            r_ok = sched_ok.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-grow-enough-gpu",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="word " * 2200),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r_ok.status, "completed")
+            self.assertEqual(sched_ok.stats.active_n_ctx, 4096)
+            self.assertEqual(sched_ok.stats.load_count, 1)
+        finally:
+            sched_ok.close()
+
+    def test_8_soft_pressure_refuses_growth_but_keeps_serving_current_tier(self) -> None:
+        cfg = build_fake_config(REPO_ROOT, n_ctx=1024, n_batch=256, n_ubatch=128)
+        gpu_free = [9_000_000_000]
+        sched = InferenceScheduler(
+            backend=FakeBackend(),
+            config=cfg,
+            memory_budget=MemoryBudget.for_config(cfg, unified_memory=False),
+            dynamic_ctx_sizing=True,
+            prefer_context_resize=True,
+            min_ctx=1024,
+            max_ctx=8192,
+            context_tiers=(1024, 2048, 4096, 8192),
+            headroom_provider=lambda: HeadroomSnapshot(
+                host_available_bytes=8_000_000_000,
+                gpu_free_bytes=gpu_free[0],
+                sustained_paging=False,
+            ),
+            soft_pressure_gpu_bytes=2_000_000_000,
+        )
+        try:
+            r1 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-soft-small",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short prompt"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r1.status, "completed")
+
+            # 1.5 GB free is above the 640 MB incremental dispatch floor, but under the
+            # 2 GB soft-pressure threshold, so growth must be refused.
+            gpu_free[0] = 1_500_000_000
+            r2 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-soft-refuse-grow",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="word " * 2200),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r2.status, "failed")
+            self.assertIsInstance(r2.error, ResourceLimitError)
+            self.assertEqual(sched.stats.active_n_ctx, 1024)
+            self.assertEqual(sched.stats.context_grow_count, 0)
+
+            r3 = sched.submit(
+                ScheduledTaskSpec(
+                    task_id="p5-soft-still-serves",
+                    workspace_id="ws-p5",
+                    role="planner",
+                    messages=(ChatMessage(role="user", content="short again"),),
+                    max_new_tokens=96,
+                )
+            ).result(timeout=5.0)
+            self.assertEqual(r3.status, "completed")
+            self.assertEqual(sched.stats.load_count, 1)
+        finally:
+            sched.close()
 
 
 if __name__ == "__main__":

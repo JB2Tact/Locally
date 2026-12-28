@@ -1,6 +1,6 @@
 # Phase 5 • Memory & Scheduling Architecture Proposal
 
-**Status:** **PROPOSAL ONLY — Awaiting Akil Kanwar's Review (Zero Phase 5 Code Implemented)**  
+**Status:** **Proposal retained for review.** Implementation has started on `phase5/memory-and-dynamic-context`; see [PHASE_5_HANDOFF.md](PHASE_5_HANDOFF.md). D17/D18 are not locked.  
 **Prepared for:** Akil Kanwar · 27 December 2026  
 **First Milestone:** Live cross-platform `headroom_provider` (Milestone 5.1)
 

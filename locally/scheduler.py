@@ -591,6 +591,74 @@ class InferenceScheduler:
             )
         return required_host
 
+    def _snapshot_under_soft_pressure(self, snap: HeadroomSnapshot) -> bool:
+        if snap.sustained_paging:
+            return True
+        if (
+            self._soft_pressure_host_bytes is not None
+            and snap.host_available_bytes is not None
+            and snap.host_available_bytes < self._soft_pressure_host_bytes
+        ):
+            return True
+        if (
+            not self._memory_budget.unified_memory
+            and self._soft_pressure_gpu_bytes is not None
+            and snap.gpu_free_bytes is not None
+            and snap.gpu_free_bytes < self._soft_pressure_gpu_bytes
+        ):
+            return True
+        return False
+
+    def _check_growth_headroom(
+        self,
+        *,
+        current_n_ctx: int,
+        target_n_ctx: int,
+        spec: ScheduledTaskSpec,
+    ) -> None:
+        """Refuse context growth when live headroom cannot cover the additional KV bytes.
+
+        Unknown counters stay unknown: a ``None`` GPU or host reading does not become 0
+        and does not by itself reject growth. Soft-pressure thresholds, when configured,
+        refuse growth while still allowing tasks that fit the current tier.
+        """
+        if target_n_ctx <= current_n_ctx or self._headroom_provider is None:
+            return
+        snap = self._headroom_provider()
+        if snap.sustained_paging:
+            self.stats.headroom_pause_count += 1
+            raise ResourceLimitError("Context growth paused due to sustained host paging.")
+        if self._snapshot_under_soft_pressure(snap):
+            self.stats.headroom_pause_count += 1
+            raise ResourceLimitError(
+                "Context growth refused due to soft memory pressure; "
+                f"keeping n_ctx={current_n_ctx}."
+            )
+
+        per_tok = 147_456
+        if current_n_ctx > 0 and self._memory_budget.kv_slot_bytes > 0:
+            per_tok = max(1, self._memory_budget.kv_slot_bytes // current_n_ctx)
+        delta_kv = per_tok * (target_n_ctx - current_n_ctx)
+        required = (
+            delta_kv
+            + spec.extra_reservation_bytes
+            + self._memory_budget.safety_margin_bytes
+        )
+        if self._memory_budget.unified_memory:
+            if snap.host_available_bytes is not None and snap.host_available_bytes < required:
+                self.stats.headroom_pause_count += 1
+                raise ResourceLimitError(
+                    f"Insufficient host headroom to grow n_ctx {current_n_ctx}->{target_n_ctx} "
+                    f"({snap.host_available_bytes} < {required} bytes)."
+                )
+            return
+        if snap.gpu_free_bytes is not None and snap.gpu_free_bytes < required:
+            self.stats.headroom_pause_count += 1
+            raise ResourceLimitError(
+                f"Insufficient GPU headroom to grow n_ctx {current_n_ctx}->{target_n_ctx} "
+                f"({snap.gpu_free_bytes} < {required} bytes)."
+            )
+
     def _target_ctx_for_tokens(self, prompt_tokens: int, max_new_tokens: int) -> int:
         required = prompt_tokens + max_new_tokens
         if self._context_tiers:
@@ -739,20 +807,7 @@ class InferenceScheduler:
                 snap = self._headroom_provider()
             except Exception:
                 return False
-            if snap.sustained_paging:
-                return True
-            if (
-                self._soft_pressure_host_bytes is not None
-                and snap.host_available_bytes is not None
-                and snap.host_available_bytes < self._soft_pressure_host_bytes
-            ):
-                return True
-            if (
-                not self._memory_budget.unified_memory
-                and self._soft_pressure_gpu_bytes is not None
-                and snap.gpu_free_bytes is not None
-                and snap.gpu_free_bytes < self._soft_pressure_gpu_bytes
-            ):
+            if self._snapshot_under_soft_pressure(snap):
                 return True
         return False
 
@@ -862,6 +917,11 @@ class InferenceScheduler:
                                 entry.spec.max_new_tokens,
                             )
                             if needed_ctx > runtime.effective_n_ctx:
+                                self._check_growth_headroom(
+                                    current_n_ctx=runtime.effective_n_ctx,
+                                    target_n_ctx=needed_ctx,
+                                    spec=entry.spec,
+                                )
                                 runtime = self._apply_context_resize_locked_op(
                                     target_n_ctx=needed_ctx,
                                     extra_reservation_bytes=entry.spec.extra_reservation_bytes,

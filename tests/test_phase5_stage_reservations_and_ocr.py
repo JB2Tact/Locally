@@ -7,7 +7,12 @@ import unittest
 from pathlib import Path
 
 from locally.config import build_fake_config
-from locally.controller import UserConfirmation, run_reasoning_workflow
+from locally.controller import (
+    UserConfirmation,
+    promote_reviewed_rule,
+    replay_verified_skill,
+    run_reasoning_workflow,
+)
 from locally.errors import ResourceLimitError
 from locally.experiments.video_frames import VideoLimits, extract_video_frame_observations
 from locally.headroom import StageMemoryCoordinator
@@ -20,6 +25,7 @@ from locally.tools.sales import SalesRule, sha256_file
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PRACTICE_CSV = REPO_ROOT / "fixtures" / "phase2" / "practice_sales.csv"
+REPLAY_CSV = REPO_ROOT / "fixtures" / "phase2" / "replay_sales.csv"
 
 
 def _ocr_quote_responder(messages):
@@ -246,6 +252,50 @@ class TestPhase5StageReservationsAndOCR(unittest.TestCase):
                 self.assertTrue(res_ok.published_path.exists())
                 self.assertEqual(res_ok.rule.metric, "net")
                 self.assertEqual(res_ok.receipt["total_formatted"], "23.00")
+
+                # After explicit confirmation, promote the approved procedure and replay
+                # it on a different CSV with zero model calls (Arm D).
+                for obs in extracted.observations:
+                    store.record_observation(
+                        workspace_id="ws-p5-ocr",
+                        source_digest=csv_digest,
+                        obs_id=obs.obs_id,
+                        start_ms=obs.start_ms,
+                        end_ms=obs.end_ms,
+                        channel="visual_ocr",
+                        evidence_ref=obs.obs_id,
+                        text_excerpt=obs.text,
+                    )
+                verified, _active, practice = promote_reviewed_rule(
+                    store=store,
+                    workspace_id="ws-p5-ocr",
+                    skill_id="weekly_sales_summary",
+                    rule=SalesRule(group="Region", metric="net"),
+                    source_digest=csv_digest,
+                    evidence_ids=list(res_pause.planner_decision.evidence_ids),
+                    origin_label="user_confirmed_rule",
+                    practice_input_path=PRACTICE_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    approval_actor="akil-kanwar",
+                    expected_change_counter=0,
+                    request_key="p5-ocr-practice",
+                )
+                self.assertEqual(practice.status, "completed")
+                replay = replay_verified_skill(
+                    store=store,
+                    workspace_id="ws-p5-ocr",
+                    skill_id="weekly_sales_summary",
+                    revision=verified.revision,
+                    input_path=REPLAY_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    request_key="p5-ocr-replay",
+                    goal="Prepare the weekly regional sales report.",
+                )
+                self.assertEqual(replay.status, "completed")
+                self.assertEqual(replay.model_calls, 0)
+                self.assertEqual(replay.receipt["total_formatted"], "14.50")
             finally:
                 sched.close()
 

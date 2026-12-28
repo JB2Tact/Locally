@@ -2,7 +2,7 @@
 
 > **Project Lead:** Akil Kanwar  
 > **Branch:** `phase5/memory-and-dynamic-context` (branched cleanly from `phase4/windows-validation` at `81e1dc3`; Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2) remains untouched)  
-> **Status:** Milestones **5.1–5.5 Windows CUDA path** implemented. Portable suite **94 passed, 5 skipped, 1 deselected, 63 subtests passed** (`0` failures). Live 60-task dynamic-resize soak **60/60** accurate, `load_count=1`. Mac Metal `0.3.38` parity, Windows `ffmpeg`/`tesseract` OCR, and Akil's lock-in of D17/D18 remain open.  
+> **Status:** Milestones **5.1–5.5 Windows CUDA path** implemented, plus growth-time live headroom admission and OCR confirmation → zero-model replay. Portable suite **97 passed, 5 skipped, 1 deselected, 63 subtests passed** (`0` failures). Live 60-task dynamic-resize soak **60/60** accurate, `load_count=1`. Mac Metal `0.3.38` parity, Windows `ffmpeg`/`tesseract` OCR, and Akil's lock-in of D17/D18 remain open.  
 > **Hard Boundaries Preserved:** 100% local in-process inference (no HTTP/daemon/cloud/Ollama/runtime downloads), exact integer-cent math, fail-honest `None` for unknown counters, zero silent CPU fallback, `results/phase1/` and `results/phase2/` untouched.
 
 ---
@@ -16,6 +16,8 @@
 | `4daac9a` | **Milestone 5.2** | Weight-preserving dynamic context grow & shrink (`EmbeddedLlamaBackend.resize_context`, `FakeBackend.resize_context`, coarse-tier hysteresis & idle/pressure shrink in `InferenceScheduler`, live RTX 3060 CUDA verification, `tests/test_phase5_dynamic_context.py`) |
 | `a886ed6` | **Milestone 5.3** | `StageMemoryCoordinator` shrink-before-stage reservations (`locally/headroom.py`) & bounded video-frame OCR + `D14` confirmation pipeline (`locally/experiments/video_frames.py`, `tests/test_phase5_stage_reservations_and_ocr.py`) |
 | `ef75ee9` | Handoff checkpoint | `docs/PHASE_5_HANDOFF.md` after Milestones 5.1–5.3 |
+| `681d2b7` | **Milestone 5.5** | Opt-in `phase4-eval` flags `--live-headroom`, `--dynamic-ctx`, `--idle-shrink-seconds` |
+| `e4e1687` | **Milestone 5.4** | Live 60-task CUDA dynamic-resize soak evidence |
 
 ---
 
@@ -137,6 +139,20 @@ Verified on this host:
 - Default `phase4-eval --mode fake --arms C --limit 1`: exit `0`, `live_headroom_enabled=false`, `dynamic_ctx_enabled=false`, `headroom_probe_count=0`, `load_count=1`, `0` runtime errors.
 - Opt-in `phase4-eval --mode fake --arms C --limit 3 --live-headroom --dynamic-ctx --idle-shrink-seconds 2.0`: exit `0`, Arm C **`3/3`**, `0` wrong published reports, `live_headroom_enabled=true`, `dynamic_ctx_enabled=true`, `headroom_probe_count=1`, `headroom_pause_count=0`, `load_count=1`. Short suite prompts stayed at the fake config's `n_ctx=2048`, so this smoke run did not itself exercise a live grow.
 
+### Growth-time live headroom admission
+
+Dispatch previously checked headroom against the *current* context, then grew without asking whether the extra KV bytes fit. Growth now re-probes live headroom and refuses the resize when:
+
+- sustained paging is active, or
+- configured soft-pressure thresholds are breached, or
+- known GPU free bytes (discrete) or host available bytes (unified) are below `delta_kv + safety_margin`.
+
+Unknown `None` counters still do not become `0` and do not by themselves block growth. Tasks that fit the current tier keep running after a refused grow.
+
+Portable tests: `tests/test_phase5_dynamic_context.py` cases 6–8. Live RTX 3060 smoke after this gate: short task at `1024`, then a longer prompt grew to `2048` in **`20.36 ms`** (`context_only`, `load_count=1`, `headroom_pause_count=0`, exact `{"group":"Region","metric":"net"}`).
+
+The Milestone 5.3 OCR path now also promotes a confirmed rule and replays it on `replay_sales.csv` with **`0` model calls** and exact `14.50`.
+
 D17 and D18 are **not** locked in `docs/DECISIONS.md`. That waits for Akil Kanwar's review. No Phase 5 PR was opened; Draft PR [#2](https://github.com/JB2Tact/Locally/pull/2) was left untouched. Nothing on this branch was pushed.
 
 ---
@@ -152,12 +168,12 @@ $env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
 ```
 
 **Actual verified result after Milestone 5.5:**
-- **`94 passed, 5 skipped, 1 deselected, 63 subtests passed`** (`0` failures)
+- **`97 passed, 5 skipped, 1 deselected, 63 subtests passed`** (`0` failures)
 - Breakdown of the `5` expected environment skips:
   - `2` Windows non-elevated symlink skips (`tests/test_config.py`, `tests/test_d10_video_experiment.py`)
   - `1` local `ffmpeg` + `tesseract` binary skip (`tests/test_d10_video_experiment.py`)
   - `2` macOS-only Darwin network audit skips (`tests/test_network_audit.py`)
-- `+16` brand-new Phase 5 portable tests (`5` in `test_phase5_headroom.py`, `5` in `test_phase5_dynamic_context.py`, `4` in `test_phase5_stage_reservations_and_ocr.py`, `2` in `test_phase5_cli_and_integration.py`).
+- `+19` brand-new Phase 5 portable tests (`5` in `test_phase5_headroom.py`, `8` in `test_phase5_dynamic_context.py`, `4` in `test_phase5_stage_reservations_and_ocr.py`, `2` in `test_phase5_cli_and_integration.py`).
 
 ---
 
