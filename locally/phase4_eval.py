@@ -775,6 +775,9 @@ def run_phase4_evaluation(
     arm_a_limit: int = 12,
     backend_factory: Callable[[], InferenceBackend] | None = None,
     scoring_version: str = PHASE4_SCORING_V1_FROZEN,
+    live_headroom: bool = False,
+    dynamic_ctx: bool = False,
+    idle_shrink_seconds: float | None = None,
 ) -> dict[str, Any]:
     """Run the Phase 4 evaluation suite across selected arms into a unique per-run directory."""
     block_python_network()
@@ -834,13 +837,45 @@ def run_phase4_evaluation(
     stage_timings_list: list[dict[str, float]] = []
     load_ms = 0.0
     runtime_info_dict: dict[str, Any] | None = None
+    phase5_runtime: dict[str, Any] = {
+        "live_headroom_enabled": bool(live_headroom),
+        "dynamic_ctx_enabled": bool(dynamic_ctx),
+        "idle_shrink_seconds": idle_shrink_seconds,
+        "load_count": 0,
+        "headroom_probe_count": 0,
+        "headroom_pause_count": 0,
+        "context_grow_count": 0,
+        "context_shrink_count": 0,
+        "context_resize_count": 0,
+        "last_resize_mode": None,
+        "active_n_ctx": 0,
+    }
 
     with tempfile.TemporaryDirectory(prefix="locally_phase4_") as tmp_str:
         base_tmp = Path(tmp_str)
 
         if need_model and backend is not None:
             t_load = time.perf_counter()
-            scheduler = InferenceScheduler(backend=backend, config=cfg, max_waiting=10)
+            from locally.headroom import build_headroom_provider
+
+            headroom_provider = build_headroom_provider(cfg) if live_headroom else None
+            max_ctx = max(8192, cfg.inference.n_ctx)
+            min_ctx = min(1024, cfg.inference.n_ctx)
+            if min_ctx < 256:
+                min_ctx = 256
+            context_tiers = tuple(t for t in (1024, 2048, 4096, 8192) if min_ctx <= t <= max_ctx)
+            scheduler = InferenceScheduler(
+                backend=backend,
+                config=cfg,
+                max_waiting=10,
+                headroom_provider=headroom_provider,
+                dynamic_ctx_sizing=dynamic_ctx,
+                prefer_context_resize=True,
+                min_ctx=min_ctx,
+                max_ctx=max_ctx,
+                context_tiers=context_tiers if dynamic_ctx else None,
+                idle_shrink_seconds=idle_shrink_seconds,
+            )
             info = scheduler.ensure_loaded()
             load_ms = (time.perf_counter() - t_load) * 1000.0
             runtime_info_dict = {
@@ -895,6 +930,19 @@ def run_phase4_evaluation(
                             if row["stage_timings_ms"]:
                                 stage_timings_list.append(row["stage_timings_ms"])
             finally:
+                phase5_runtime = {
+                    "live_headroom_enabled": bool(live_headroom),
+                    "dynamic_ctx_enabled": bool(dynamic_ctx),
+                    "idle_shrink_seconds": idle_shrink_seconds,
+                    "load_count": int(scheduler.stats.load_count),
+                    "headroom_probe_count": int(getattr(headroom_provider, "probe_count", 0) or 0),
+                    "headroom_pause_count": int(scheduler.stats.headroom_pause_count),
+                    "context_grow_count": int(scheduler.stats.context_grow_count),
+                    "context_shrink_count": int(scheduler.stats.context_shrink_count),
+                    "context_resize_count": int(scheduler.stats.context_resize_count),
+                    "last_resize_mode": scheduler.stats.last_resize_mode,
+                    "active_n_ctx": int(scheduler.stats.active_n_ctx),
+                }
                 scheduler.close()
 
         # Arm D: deterministic fresh-process replay (0 model calls)
@@ -980,6 +1028,7 @@ def run_phase4_evaluation(
         "paired_comparisons": paired,
         "stage_bottlenecks": summarize_stage_bottlenecks(stage_timings_list),
         "memory_summary": mem_summary,
+        "phase5_runtime": phase5_runtime,
         "reproducibility": repro,
     }
 

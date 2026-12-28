@@ -124,6 +124,22 @@ def build_parser() -> argparse.ArgumentParser:
         default="phase4_v1_frozen",
         help="Evaluation scoring version (phase4_v1_frozen preserves frozen Phase 4 results; phase4_v2_untrusted_confirm enforces D14 confirmation)",
     )
+    p_p4.add_argument(
+        "--live-headroom",
+        action="store_true",
+        help="Phase 5 opt-in: attach live cross-platform memory headroom provider to InferenceScheduler",
+    )
+    p_p4.add_argument(
+        "--dynamic-ctx",
+        action="store_true",
+        help="Phase 5 opt-in: enable weight-preserving coarse-tier dynamic context grow/shrink",
+    )
+    p_p4.add_argument(
+        "--idle-shrink-seconds",
+        type=float,
+        default=None,
+        help="Phase 5 opt-in: shrink expanded KV context back to min_ctx after this many idle seconds",
+    )
 
     p_p4s = sub.add_parser(
         "phase4-sched",
@@ -269,6 +285,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arms=tuple(args.arms),
                 limit=args.limit,
                 scoring_version=args.scoring_version,
+                live_headroom=args.live_headroom,
+                dynamic_ctx=args.dynamic_ctx,
+                idle_shrink_seconds=args.idle_shrink_seconds,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0
