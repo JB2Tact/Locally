@@ -295,6 +295,93 @@ class TestConfigAndAssets(unittest.TestCase):
         with self.assertRaises(AcceleratorError):
             load_config(explicit_cuda, project_root=repo_root, platform_name="darwin")
 
+    def test_model_config_use_mmap_parsing_validation_and_backend_propagation(self) -> None:
+        """ModelConfig.use_mmap parses strictly as bool and propagates explicitly to llama_cpp.Llama."""
+        import sys
+        import types
+        from unittest.mock import patch
+
+        from locally.inference.embedded import EmbeddedLlamaBackend
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg_path = _write_temp_project(root)
+            # Default when omitted stays True for backward compatibility.
+            cfg_default = load_config(cfg_path, project_root=root, platform_name="win32")
+            self.assertTrue(cfg_default.model.use_mmap)
+
+            # Explicit false parses cleanly.
+            cfg_path.write_text(
+                cfg_path.read_text(encoding="utf-8").replace(
+                    'backend = "embedded"', 'backend = "embedded"\nuse_mmap = false'
+                ),
+                encoding="utf-8",
+            )
+            cfg_false = load_config(cfg_path, project_root=root, platform_name="win32")
+            self.assertFalse(cfg_false.model.use_mmap)
+
+            # Non-boolean value fails closed with ConfigError.
+            cfg_path.write_text(
+                cfg_path.read_text(encoding="utf-8").replace("use_mmap = false", 'use_mmap = "false"'),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ConfigError):
+                load_config(cfg_path, project_root=root, platform_name="win32")
+
+            # Verify EmbeddedLlamaBackend propagates use_mmap explicitly into llama_cpp.Llama(**kwargs).
+            captured_kwargs: list[dict[str, object]] = []
+
+            class _StubLlama:
+                def __init__(self, **kwargs: object) -> None:
+                    captured_kwargs.append(dict(kwargs))
+                    self.n_batch = int(kwargs.get("n_batch", 256))  # type: ignore[arg-type]
+                    self.n_ubatch = int(kwargs.get("n_ubatch", 128))  # type: ignore[arg-type]
+                    self.n_threads = None
+                    self.model_params = types.SimpleNamespace(
+                        n_gpu_layers=int(kwargs.get("n_gpu_layers", -1)),  # type: ignore[arg-type]
+                        use_mmap=bool(kwargs.get("use_mmap", True)),
+                    )
+
+                def n_ctx(self) -> int:
+                    return 4096
+
+                def set_cache(self, _cache: object) -> None:
+                    return None
+
+                def close(self) -> None:
+                    return None
+
+            stub_mod = types.ModuleType("llama_cpp")
+            stub_mod.Llama = _StubLlama  # type: ignore[attr-defined]
+            stub_mod.llama_supports_gpu_offload = lambda: True  # type: ignore[attr-defined]
+            stub_mod.llama_print_system_info = lambda: b"CUDA : ARCHS = 860"  # type: ignore[attr-defined]
+
+            with patch.dict(sys.modules, {"llama_cpp": stub_mod}):
+                for expected_mmap, cfg_obj in ((True, cfg_default), (False, cfg_false)):
+                    backend = EmbeddedLlamaBackend()
+                    rt = backend.load(cfg_obj)
+                    try:
+                        self.assertEqual(rt.use_mmap, expected_mmap)
+                    finally:
+                        backend.close()
+
+            self.assertEqual(len(captured_kwargs), 2)
+            self.assertIs(captured_kwargs[0].get("use_mmap"), True)
+            self.assertIs(captured_kwargs[1].get("use_mmap"), False)
+
+        # Verify committed platform defaults and preserved Windows baseline config.
+        repo_root = Path(__file__).resolve().parent.parent
+        win_cfg = load_config(repo_root / "configs" / "local.toml", project_root=repo_root, platform_name="win32")
+        win_base_cfg = load_config(
+            repo_root / "configs" / "local.win-mmap-baseline.toml",
+            project_root=repo_root,
+            platform_name="win32",
+        )
+        mac_cfg = load_config(repo_root / "configs" / "local.mac.toml", project_root=repo_root, platform_name="darwin")
+        self.assertFalse(win_cfg.model.use_mmap)
+        self.assertTrue(win_base_cfg.model.use_mmap)
+        self.assertTrue(mac_cfg.model.use_mmap)
+
 
 if __name__ == "__main__":
     unittest.main()

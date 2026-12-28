@@ -180,22 +180,7 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     workspace_id="ws-vid",
                 )
 
-            # 2. Symlink escape outside workspace_root must be rejected.
-            outside = root.parent / f"outside_{root.name}.mp4"
-            outside.write_bytes(b"not-a-real-video")
-            try:
-                link = root / "escape.mp4"
-                os.symlink(outside, link)
-                with self.assertRaises(VideoInputError):
-                    extract_video_frame_observations(
-                        video_path=link,
-                        workspace_root=root,
-                        workspace_id="ws-vid",
-                    )
-            finally:
-                outside.unlink(missing_ok=True)
-
-            # 3. Oversized file rejected before decoding.
+            # 2. Oversized file rejected before decoding.
             big = root / "too_big.mp4"
             big.write_bytes(b"0" * 1024)
             with self.assertRaises(VideoInputError):
@@ -205,6 +190,31 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     workspace_id="ws-vid",
                     limits=VideoLimits(max_file_bytes=512),
                 )
+
+    def test_d10_symlink_escape_rejected(self) -> None:
+        from locally.experiments.video_frames import (
+            VideoInputError,
+            extract_video_frame_observations,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root.parent / f"outside_{root.name}.mp4"
+            outside.write_bytes(b"not-a-real-video")
+            try:
+                link = root / "escape.mp4"
+                try:
+                    os.symlink(outside, link)
+                except OSError:
+                    self.skipTest("Symlink creation requires elevated privileges on this Windows host")
+                with self.assertRaises(VideoInputError):
+                    extract_video_frame_observations(
+                        video_path=link,
+                        workspace_root=root,
+                        workspace_id="ws-vid",
+                    )
+            finally:
+                outside.unlink(missing_ok=True)
 
     @unittest.skipUnless(
         shutil.which("ffmpeg") and shutil.which("tesseract"),
@@ -277,8 +287,33 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
 
             try:
                 # Identical narration ("Prepare our weekly regional sales report.") resolved differently
-                # strictly from the visually extracted keyframes -> Region/gross (25.00) vs Region/net (23.00)!
+                # strictly from the visually extracted keyframes -> untrusted OCR halts at
+                # needs_confirmation (D14), then explicit UserConfirmation unlocks checked publication
+                # for Region/gross (25.00) vs Region/net (23.00).
+                from locally.controller import UserConfirmation
+                from locally.tools.sales import SalesRule, sha256_file
+
                 identical_narration = "Prepare our weekly regional sales report."
+                csv_digest = sha256_file(PRACTICE_CSV)
+
+                pending_g = run_reasoning_workflow(
+                    store=store,
+                    scheduler=sched,
+                    workspace_id="ws-d10",
+                    request_key="d10-gross-pending",
+                    goal=identical_narration,
+                    observations=res_g.observations,
+                    input_path=PRACTICE_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    enable_reviewer=False,
+                    require_evidence=True,
+                    planner_fn=_planner_fn,
+                    evidence_mode="quote_grounded",
+                )
+                self.assertEqual(pending_g.status, "needs_confirmation")
+                self.assertEqual(pending_g.confirmation_required_fields, ("metric",))
+                self.assertIsNone(pending_g.published_path)
 
                 out_g = run_reasoning_workflow(
                     store=store,
@@ -294,10 +329,38 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     require_evidence=True,
                     planner_fn=_planner_fn,
                     evidence_mode="quote_grounded",
+                    user_confirmation=UserConfirmation(
+                        approved=True,
+                        actor="akil-kanwar",
+                        rule=SalesRule(group="Region", metric="gross"),
+                        workspace_id="ws-d10",
+                        input_digest=csv_digest,
+                        untrusted_fields=("metric",),
+                        evidence_ids=tuple(pending_g.planner_decision.evidence_ids),
+                    ),
                 )
                 self.assertEqual(out_g.status, "completed", f"Gross video failed: {out_g.reason}")
                 self.assertEqual(out_g.rule.metric, "gross")
                 self.assertEqual(out_g.receipt["total_formatted"], "25.00")
+
+                pending_n = run_reasoning_workflow(
+                    store=store,
+                    scheduler=sched,
+                    workspace_id="ws-d10",
+                    request_key="d10-net-pending",
+                    goal=identical_narration,
+                    observations=res_n.observations,
+                    input_path=PRACTICE_CSV,
+                    workspace_root=REPO_ROOT / "fixtures",
+                    output_root=out_root,
+                    enable_reviewer=False,
+                    require_evidence=True,
+                    planner_fn=_planner_fn,
+                    evidence_mode="quote_grounded",
+                )
+                self.assertEqual(pending_n.status, "needs_confirmation")
+                self.assertEqual(pending_n.confirmation_required_fields, ("metric",))
+                self.assertIsNone(pending_n.published_path)
 
                 out_n = run_reasoning_workflow(
                     store=store,
@@ -313,6 +376,15 @@ class TestD10BoundedVideoExperiment(unittest.TestCase):
                     require_evidence=True,
                     planner_fn=_planner_fn,
                     evidence_mode="quote_grounded",
+                    user_confirmation=UserConfirmation(
+                        approved=True,
+                        actor="akil-kanwar",
+                        rule=SalesRule(group="Region", metric="net"),
+                        workspace_id="ws-d10",
+                        input_digest=csv_digest,
+                        untrusted_fields=("metric",),
+                        evidence_ids=tuple(pending_n.planner_decision.evidence_ids),
+                    ),
                 )
                 self.assertEqual(out_n.status, "completed", f"Net video failed: {out_n.reason}")
                 self.assertEqual(out_n.rule.metric, "net")

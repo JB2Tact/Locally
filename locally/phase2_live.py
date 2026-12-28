@@ -824,6 +824,8 @@ def run_phase2_live_experiment(
                             planner_fn=_planner_strategy,
                             reviewer_fn=_reviewer_strategy if cond == "C" else None,
                             evidence_mode="quote_grounded",
+                            # Historical Phase 2 frozen evaluation semantics (pre-D14).
+                            require_untrusted_confirmation=False,
                         )
                         dt_ms = (time.perf_counter() - t0) * 1000.0
                         scored = score_live_case_outcome(case=c, outcome=out)

@@ -118,6 +118,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional cap on number of suite cases (e.g. --limit 12 for a quick live smoke run)",
     )
+    p_p4.add_argument(
+        "--scoring-version",
+        choices=("phase4_v1_frozen", "phase4_v2_untrusted_confirm"),
+        default="phase4_v1_frozen",
+        help="Evaluation scoring version (phase4_v1_frozen preserves frozen Phase 4 results; phase4_v2_untrusted_confirm enforces D14 confirmation)",
+    )
 
     p_p4s = sub.add_parser(
         "phase4-sched",
@@ -210,6 +216,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "status": outcome.status,
                 "reason": outcome.reason,
                 "model_calls": outcome.model_calls,
+                "rule": (
+                    {"group": outcome.rule.group, "metric": outcome.rule.metric}
+                    if outcome.rule is not None
+                    else None
+                ),
                 "published_path": str(outcome.published_path) if outcome.published_path else None,
                 "receipt_path": str(outcome.receipt_path) if outcome.receipt_path else None,
                 "receipt": outcome.receipt,
@@ -257,6 +268,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 config_path=Path(args.config) if args.config else None,
                 arms=tuple(args.arms),
                 limit=args.limit,
+                scoring_version=args.scoring_version,
             )
             print(json.dumps(summary, indent=2, sort_keys=True))
             return 0

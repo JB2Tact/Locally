@@ -191,6 +191,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
             "n_batch": config.inference.n_batch,
             "n_ubatch": config.inference.n_ubatch,
             "n_gpu_layers": 0 if req_accel == "cpu" else config.model.n_gpu_layers,
+            "use_mmap": config.model.use_mmap,
             "logits_all": config.inference.logits_all,
             "seed": config.inference.seed,
             "verbose": False,
@@ -323,6 +324,15 @@ class EmbeddedLlamaBackend(InferenceBackend):
         self._chat_template_kind = asset.entry.chat_template
         self._prompt_cache_disabled = cache_disabled
 
+        observed_use_mmap: bool | None = None
+        if model_params is not None:
+            raw_mmap = getattr(model_params, "use_mmap", None)
+            if isinstance(raw_mmap, bool):
+                observed_use_mmap = raw_mmap
+        effective_use_mmap = (
+            observed_use_mmap if observed_use_mmap is not None else config.model.use_mmap
+        )
+
         runtime = RuntimeInfo(
             backend_name="llama-cpp-python",
             backend_mode="live",
@@ -350,6 +360,7 @@ class EmbeddedLlamaBackend(InferenceBackend):
             kv_cache_theoretical_bytes=kv_bytes,
             warnings=tuple(warnings_list),
             gpu_offload_evidence=gpu_offload_evidence,
+            use_mmap=effective_use_mmap,
         )
         self._runtime_info = runtime
         return runtime

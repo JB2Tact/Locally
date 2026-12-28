@@ -8,6 +8,7 @@ manifest = "models/manifest.json"
 accelerator = "metal"
 n_gpu_layers = -1
 backend = "embedded"
+use_mmap = true
 
 [inference]
 n_ctx = 4096
