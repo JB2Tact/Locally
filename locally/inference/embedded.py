@@ -6,6 +6,7 @@ One process, one loaded model, one active generation at a time.
 
 from __future__ import annotations
 
+import contextlib
 import gc
 import importlib.metadata
 import os
@@ -131,6 +132,9 @@ class EmbeddedLlamaBackend(InferenceBackend):
         self._context_tainted = False
         self._chat_template_kind = "qwen3-chatml"
         self._prompt_cache_disabled = False
+        self.resize_call_count = 0
+        self.last_resize_mode: str | None = None
+        self.last_resize_ms: float | None = None
 
     def load(self, config: AppConfig) -> RuntimeInfo:
         if self._llm is not None:
@@ -383,6 +387,220 @@ class EmbeddedLlamaBackend(InferenceBackend):
         prompt_text = self._render_prompt(messages)
         tokens = llm.tokenize(prompt_text.encode("utf-8"), add_bos=False, special=True)
         return len(tokens)
+
+    def _supports_in_place_context_resize(self, llm: Any) -> bool:
+        mod = self._llama_cpp_module
+        internals = getattr(mod, "_internals", None)
+        if internals is None:
+            return False
+        if not hasattr(internals, "LlamaContext") or not hasattr(internals, "LlamaBatch"):
+            return False
+        required_attrs = (
+            "_model",
+            "_ctx",
+            "_batch",
+            "_stack",
+            "context_params",
+            "n_batch",
+            "_n_vocab",
+            "_logits_all",
+            "input_ids",
+            "scores",
+        )
+        return all(hasattr(llm, attr) for attr in required_attrs)
+
+    @staticmethod
+    def _allocate_numpy_buffers(llm: Any, effective_n_ctx: int, n_batch: int) -> None:
+        try:
+            import numpy as np  # type: ignore[import-not-found]
+
+            llm.input_ids = np.ndarray((effective_n_ctx,), dtype=np.intc)
+            score_rows = effective_n_ctx if getattr(llm, "_logits_all", False) else n_batch
+            llm.scores = np.ndarray((score_rows, int(llm._n_vocab)), dtype=np.single)
+        except ImportError:
+            llm.input_ids = [0] * effective_n_ctx
+            llm.scores = []
+
+    def resize_context(self, new_n_ctx: int) -> RuntimeInfo:
+        """Resize KV cache context window (grow or shrink) while preserving loaded model weights.
+
+        Uses llama_cpp._internals.LlamaContext free-before-allocate so two KV caches never
+        coexist in VRAM/RAM, rolls back cleanly on allocation failure, and falls back to
+        safe close()+load() if a future llama-cpp-python wheel changes internal attributes.
+        """
+        llm, runtime = self._require_loaded()
+        if new_n_ctx < 256:
+            raise ValueError("new_n_ctx must be >= 256.")
+        if not self._gen_lock.acquire(blocking=False):
+            raise ConcurrencyError(
+                "Overlapping resize_context() rejected: Locally allows one active operation at a time."
+            )
+
+        try:
+            if new_n_ctx == runtime.effective_n_ctx:
+                self.last_resize_mode = "noop"
+                self.last_resize_ms = 0.0
+                return runtime
+
+            start = time.perf_counter()
+            from dataclasses import replace
+
+            cfg = self._config
+            req_n_batch = cfg.inference.n_batch if cfg is not None else runtime.requested_n_batch
+            req_n_ubatch = cfg.inference.n_ubatch if cfg is not None else runtime.requested_n_ubatch
+            new_n_batch = min(new_n_ctx, req_n_batch)
+            new_n_ubatch = min(new_n_batch, req_n_ubatch)
+
+            # Cross-wheel safety fallback (Option A) if internal attributes differ.
+            if not self._supports_in_place_context_resize(llm):
+                if cfg is None:
+                    raise LocallyError("Cannot perform fallback context resize without loaded AppConfig.")
+                updated_cfg = replace(
+                    cfg,
+                    inference=replace(
+                        cfg.inference,
+                        n_ctx=new_n_ctx,
+                        n_batch=new_n_batch,
+                        n_ubatch=new_n_ubatch,
+                    ),
+                )
+                self.close()
+                reloaded = self.load(updated_cfg)
+                self.resize_call_count += 1
+                self.last_resize_mode = "full_reload_fallback"
+                self.last_resize_ms = round((time.perf_counter() - start) * 1000.0, 3)
+                return reloaded
+
+            # Validate against model's native training context length when exposed.
+            n_ctx_train_fn = getattr(llm._model, "n_ctx_train", None)
+            if callable(n_ctx_train_fn):
+                try:
+                    n_ctx_train = int(n_ctx_train_fn())
+                    if n_ctx_train > 0 and new_n_ctx > n_ctx_train:
+                        raise ResourceLimitError(
+                            f"Requested n_ctx={new_n_ctx} exceeds model n_ctx_train={n_ctx_train}."
+                        )
+                except ResourceLimitError:
+                    raise
+                except Exception:
+                    pass
+
+            internals = self._llama_cpp_module._internals
+            old_n_ctx = int(llm.context_params.n_ctx)
+            old_n_batch = int(llm.context_params.n_batch)
+            old_n_ubatch = int(llm.context_params.n_ubatch)
+            verbose = bool(getattr(llm, "verbose", False))
+
+            # CRITICAL: Free old batch & context FIRST so two KV caches never coexist in VRAM/RAM.
+            old_batch = llm._batch
+            old_ctx = llm._ctx
+            if hasattr(old_batch, "close"):
+                old_batch.close()
+            if hasattr(old_ctx, "close"):
+                old_ctx.close()
+
+            llm.n_batch = new_n_batch
+            llm.context_params.n_ctx = new_n_ctx
+            llm.context_params.n_batch = new_n_batch
+            llm.context_params.n_ubatch = new_n_ubatch
+
+            try:
+                new_ctx = internals.LlamaContext(
+                    model=llm._model,
+                    params=llm.context_params,
+                    verbose=verbose,
+                )
+                try:
+                    new_batch = internals.LlamaBatch(
+                        n_tokens=llm.n_batch,
+                        embd=0,
+                        n_seq_max=llm.context_params.n_ctx,
+                        verbose=verbose,
+                    )
+                except Exception:
+                    if hasattr(new_ctx, "close"):
+                        new_ctx.close()
+                    raise
+            except Exception as alloc_exc:
+                # Roll back cleanly to the previous context size so the model handle stays healthy.
+                llm.n_batch = old_n_batch
+                llm.context_params.n_ctx = old_n_ctx
+                llm.context_params.n_batch = old_n_batch
+                llm.context_params.n_ubatch = old_n_ubatch
+                try:
+                    rb_ctx = internals.LlamaContext(
+                        model=llm._model,
+                        params=llm.context_params,
+                        verbose=verbose,
+                    )
+                    rb_batch = internals.LlamaBatch(
+                        n_tokens=llm.n_batch,
+                        embd=0,
+                        n_seq_max=llm.context_params.n_ctx,
+                        verbose=verbose,
+                    )
+                    llm._ctx = llm._stack.enter_context(contextlib.closing(rb_ctx))
+                    llm._batch = llm._stack.enter_context(contextlib.closing(rb_batch))
+                    llm._n_ctx = int(llm.n_ctx()) if hasattr(llm, "n_ctx") else old_n_ctx
+                    llm.n_tokens = 0
+                    self._allocate_numpy_buffers(llm, llm._n_ctx, llm.n_batch)
+                except Exception as rb_exc:
+                    self._closed = False
+                    self.close()
+                    raise ResourceLimitError(
+                        f"Context resize to n_ctx={new_n_ctx} failed ({alloc_exc}) and rollback "
+                        f"to n_ctx={old_n_ctx} also failed ({rb_exc}); backend closed."
+                    ) from alloc_exc
+                raise ResourceLimitError(
+                    f"Context resize to n_ctx={new_n_ctx} failed ({alloc_exc}); "
+                    f"rolled back cleanly to n_ctx={old_n_ctx}."
+                ) from alloc_exc
+
+            # Commit new context & batch onto llm._stack via closing() (LIFO ensures free before _model).
+            llm._ctx = llm._stack.enter_context(contextlib.closing(new_ctx))
+            llm._batch = llm._stack.enter_context(contextlib.closing(new_batch))
+            effective_n_ctx = int(llm.n_ctx()) if hasattr(llm, "n_ctx") else new_n_ctx
+            llm._n_ctx = effective_n_ctx
+            llm.n_tokens = 0
+            if getattr(llm, "cache", None) is not None and hasattr(llm.cache, "clear"):
+                try:
+                    llm.cache.clear()
+                except Exception:
+                    pass
+            self._allocate_numpy_buffers(llm, effective_n_ctx, llm.n_batch)
+
+            kv_bytes: int | None = None
+            if runtime.kv_cache_theoretical_bytes is not None and runtime.effective_n_ctx > 0:
+                per_tok = runtime.kv_cache_theoretical_bytes // runtime.effective_n_ctx
+                kv_bytes = per_tok * effective_n_ctx
+
+            updated_info = replace(
+                runtime,
+                requested_n_ctx=new_n_ctx,
+                effective_n_ctx=effective_n_ctx,
+                requested_n_batch=req_n_batch,
+                effective_n_batch=new_n_batch,
+                requested_n_ubatch=req_n_ubatch,
+                effective_n_ubatch=new_n_ubatch,
+                kv_cache_theoretical_bytes=kv_bytes,
+            )
+            self._runtime_info = updated_info
+            if cfg is not None:
+                self._config = replace(
+                    cfg,
+                    inference=replace(
+                        cfg.inference,
+                        n_ctx=effective_n_ctx,
+                        n_batch=new_n_batch,
+                        n_ubatch=new_n_ubatch,
+                    ),
+                )
+            self.resize_call_count += 1
+            self.last_resize_mode = "context_only"
+            self.last_resize_ms = round((time.perf_counter() - start) * 1000.0, 3)
+            return updated_info
+        finally:
+            self._gen_lock.release()
 
     def generate(self, request: GenerationRequest) -> GenerationReply:
         llm, runtime = self._require_loaded()

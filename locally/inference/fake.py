@@ -110,6 +110,9 @@ class FakeBackend(InferenceBackend):
         self.generate_call_count = 0
         self.reset_count = 0
         self.close_call_count = 0
+        self.resize_call_count = 0
+        self.last_resize_mode: str | None = None
+        self.last_resize_ms: float | None = None
         self.seen_requests: list[GenerationRequest] = []
         self._last_sequence_history: list[str] = []
 
@@ -167,6 +170,49 @@ class FakeBackend(InferenceBackend):
         if not self._loaded or self._closed or self._runtime_info is None:
             raise LocallyError("FakeBackend is not loaded or has been closed.")
         return self._runtime_info
+
+    def resize_context(self, new_n_ctx: int) -> RuntimeInfo:
+        runtime = self._require_loaded()
+        if new_n_ctx < 256:
+            raise ValueError("new_n_ctx must be >= 256.")
+        if not self._gen_lock.acquire(blocking=False):
+            raise ConcurrencyError(
+                "Overlapping resize_context() rejected while generation is active."
+            )
+        try:
+            if new_n_ctx == runtime.effective_n_ctx:
+                self.last_resize_mode = "noop"
+                self.last_resize_ms = 0.0
+                return runtime
+            start = time.perf_counter()
+            if (
+                self._max_n_ctx_supported is not None
+                and new_n_ctx > self._max_n_ctx_supported
+            ):
+                raise ResourceLimitError(
+                    f"Simulated allocation failure: requested n_ctx={new_n_ctx} "
+                    f"exceeds limit {self._max_n_ctx_supported}."
+                )
+            new_batch = min(runtime.requested_n_batch, new_n_ctx)
+            new_ubatch = min(runtime.requested_n_ubatch, new_batch)
+            from dataclasses import replace
+
+            updated = replace(
+                runtime,
+                requested_n_ctx=new_n_ctx,
+                effective_n_ctx=new_n_ctx,
+                effective_n_batch=new_batch,
+                effective_n_ubatch=new_ubatch,
+                kv_cache_theoretical_bytes=QWEN3_4B_ARCH.kv_bytes_for_context(new_n_ctx),
+            )
+            self._runtime_info = updated
+            self._last_sequence_history = []
+            self.resize_call_count += 1
+            self.last_resize_mode = "context_only"
+            self.last_resize_ms = round((time.perf_counter() - start) * 1000.0, 3)
+            return updated
+        finally:
+            self._gen_lock.release()
 
     def count_tokens(self, messages: Sequence[ChatMessage]) -> int:
         self._require_loaded()

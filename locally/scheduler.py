@@ -151,6 +151,10 @@ class SchedulerStats:
     runtime_unavailable: bool = False
     safety_margin_bytes: int = 0
     context_grow_count: int = 0
+    context_shrink_count: int = 0
+    context_resize_count: int = 0
+    last_resize_mode: str | None = None
+    last_resize_ms: float | None = None
     active_n_ctx: int = 0
 
 
@@ -178,8 +182,13 @@ class InferenceScheduler:
         memory_budget: MemoryBudget | None = None,
         headroom_provider: Callable[[], HeadroomSnapshot] | None = None,
         dynamic_ctx_sizing: bool = False,
+        prefer_context_resize: bool = True,
         min_ctx: int = 256,
         max_ctx: int = 8192,
+        context_tiers: tuple[int, ...] | None = None,
+        idle_shrink_seconds: float | None = None,
+        soft_pressure_host_bytes: int | None = None,
+        soft_pressure_gpu_bytes: int | None = None,
     ) -> None:
         if max_waiting < 1:
             raise ValueError("max_waiting must be >= 1.")
@@ -190,6 +199,8 @@ class InferenceScheduler:
             raise ValueError("max_retained_history must be >= 1.")
         if min_ctx < 256 or max_ctx < min_ctx:
             raise ValueError("Require 256 <= min_ctx <= max_ctx.")
+        if idle_shrink_seconds is not None and idle_shrink_seconds <= 0:
+            raise ValueError("idle_shrink_seconds must be > 0 when set.")
         self._backend = backend
         self._config = config
         self._max_waiting = max_waiting
@@ -198,11 +209,21 @@ class InferenceScheduler:
         self._memory_budget = memory_budget or MemoryBudget.for_config(config)
         self._headroom_provider = headroom_provider
         self._dynamic_ctx_sizing = dynamic_ctx_sizing
+        self._prefer_context_resize = prefer_context_resize
         self._min_ctx = min_ctx
         self._max_ctx = max(max_ctx, config.inference.n_ctx)
+        self._context_tiers: tuple[int, ...] | None = (
+            tuple(sorted({t for t in context_tiers if t >= 256}))
+            if context_tiers is not None
+            else None
+        )
+        self._idle_shrink_seconds = idle_shrink_seconds
+        self._soft_pressure_host_bytes = soft_pressure_host_bytes
+        self._soft_pressure_gpu_bytes = soft_pressure_gpu_bytes
 
         self._lock = threading.RLock()
         self._cv = threading.Condition(self._lock)
+        self._engine_op_lock = threading.Lock()
         self._runtime_info: RuntimeInfo | None = None
         self._closed = False
         self._unavailable = False
@@ -210,6 +231,7 @@ class InferenceScheduler:
         self._active_task_id: str | None = None
         self._active_reservation_bytes = 0
         self._last_workspace_id: str | None = None
+        self._last_task_completed_at: float | None = None
 
         self._tasks: dict[str, _TaskEntry] = {}
         self._terminal_states: OrderedDict[str, str] = OrderedDict()
@@ -569,18 +591,199 @@ class InferenceScheduler:
             )
         return required_host
 
+    def _target_ctx_for_tokens(self, prompt_tokens: int, max_new_tokens: int) -> int:
+        required = prompt_tokens + max_new_tokens
+        if self._context_tiers:
+            for tier in self._context_tiers:
+                if tier >= required and tier <= self._max_ctx:
+                    return tier
+            return min(self._max_ctx, self._context_tiers[-1])
+        return calculate_context_size(
+            prompt_tokens,
+            max_new_tokens,
+            min_ctx=self._min_ctx,
+            max_ctx=self._max_ctx,
+        )
+
+    def _apply_context_resize_locked_op(
+        self,
+        *,
+        target_n_ctx: int,
+        extra_reservation_bytes: int = 0,
+        is_shrink: bool = False,
+    ) -> RuntimeInfo:
+        """Resize active context (grow or shrink) while holding _engine_op_lock."""
+        new_batch = min(self._config.inference.n_batch, target_n_ctx)
+        new_ubatch = min(self._config.inference.n_ubatch, new_batch)
+        resized_cfg = replace(
+            self._config,
+            inference=replace(
+                self._config.inference,
+                n_ctx=target_n_ctx,
+                n_batch=new_batch,
+                n_ubatch=new_ubatch,
+            ),
+        )
+        resized_budget = MemoryBudget.for_config(
+            resized_cfg,
+            unified_memory=self._memory_budget.unified_memory,
+        )
+        if not is_shrink:
+            total_needed = (
+                resized_budget.shared_weights_bytes
+                + resized_budget.kv_slot_bytes
+                + resized_budget.extra_buffers_bytes
+                + extra_reservation_bytes
+                + resized_budget.safety_margin_bytes
+            )
+            if total_needed > resized_budget.idle_machine_limit_bytes:
+                raise ResourceLimitError(
+                    f"Growing n_ctx to {target_n_ctx} requires {total_needed} bytes, "
+                    f"exceeding limit {resized_budget.idle_machine_limit_bytes}."
+                )
+
+        used_in_place = False
+        if self._prefer_context_resize:
+            try:
+                runtime = self._backend.resize_context(target_n_ctx)
+                used_in_place = True
+            except NotImplementedError:
+                used_in_place = False
+
+        if used_in_place:
+            with self._lock:
+                self._config = resized_cfg
+                self._memory_budget = resized_budget
+                self._runtime_info = runtime
+                self.stats.active_n_ctx = runtime.effective_n_ctx
+                self.stats.context_resize_count += 1
+                if is_shrink:
+                    self.stats.context_shrink_count += 1
+                else:
+                    self.stats.context_grow_count += 1
+                self.stats.last_resize_mode = getattr(self._backend, "last_resize_mode", "context_only")
+                self.stats.last_resize_ms = getattr(self._backend, "last_resize_ms", None)
+            return runtime
+
+        # Fallback (Option A): safe close & reload on the single worker thread.
+        self._backend.close()
+        self.stats.close_count += 1
+        with self._lock:
+            self._config = resized_cfg
+            self._memory_budget = resized_budget
+            self._runtime_info = None
+        runtime = self.ensure_loaded()
+        with self._lock:
+            self.stats.context_resize_count += 1
+            if is_shrink:
+                self.stats.context_shrink_count += 1
+            else:
+                self.stats.context_grow_count += 1
+            self.stats.last_resize_mode = "full_reload"
+            self.stats.last_resize_ms = runtime.load_ms
+            self.stats.active_n_ctx = runtime.effective_n_ctx
+        return runtime
+
+    def shrink_context(self, target_n_ctx: int | None = None) -> RuntimeInfo | None:
+        """Shrink active KV context down to target_n_ctx (default min_ctx) without reloading weights.
+
+        Safe to call from external callers (e.g., before starting a media/OCR stage).
+        Acquires _engine_op_lock so it never overlaps an active generation.
+        """
+        target = self._min_ctx if target_n_ctx is None else target_n_ctx
+        if target < 256:
+            raise ValueError("target_n_ctx must be >= 256.")
+        with self._engine_op_lock:
+            with self._lock:
+                if self._closed or self._unavailable or self._runtime_info is None:
+                    return None
+                current = self._runtime_info.effective_n_ctx
+            if target >= current:
+                return self._runtime_info
+            return self._apply_context_resize_locked_op(
+                target_n_ctx=target,
+                is_shrink=True,
+            )
+
+    def _should_auto_shrink_when_idle(self) -> bool:
+        if not self._dynamic_ctx_sizing:
+            return False
+        with self._lock:
+            if (
+                self._closed
+                or self._unavailable
+                or self._runtime_info is None
+                or self._waiting_queue
+                or self._active_count > 0
+            ):
+                return False
+            current_ctx = self._runtime_info.effective_n_ctx
+            last_done = self._last_task_completed_at
+        if current_ctx <= self._min_ctx:
+            return False
+
+        # Trigger A: Idle cooldown elapsed since last completed task.
+        if (
+            self._idle_shrink_seconds is not None
+            and last_done is not None
+            and (time.monotonic() - last_done) >= self._idle_shrink_seconds
+        ):
+            return True
+
+        # Trigger B: Soft memory pressure reported by live headroom_provider.
+        if self._headroom_provider is not None and (
+            self._soft_pressure_host_bytes is not None
+            or self._soft_pressure_gpu_bytes is not None
+        ):
+            try:
+                snap = self._headroom_provider()
+            except Exception:
+                return False
+            if snap.sustained_paging:
+                return True
+            if (
+                self._soft_pressure_host_bytes is not None
+                and snap.host_available_bytes is not None
+                and snap.host_available_bytes < self._soft_pressure_host_bytes
+            ):
+                return True
+            if (
+                not self._memory_budget.unified_memory
+                and self._soft_pressure_gpu_bytes is not None
+                and snap.gpu_free_bytes is not None
+                and snap.gpu_free_bytes < self._soft_pressure_gpu_bytes
+            ):
+                return True
+        return False
+
     def _worker_loop(self) -> None:
         while True:
+            should_shrink = False
             with self._lock:
                 self._promote_staged_ready_locked()
                 while not self._waiting_queue and not self._closed:
                     self._cv.wait(timeout=0.05)
                     self._promote_staged_ready_locked()
-                if self._closed and not self._waiting_queue:
+                    if not self._waiting_queue and not self._closed:
+                        should_shrink = self._should_auto_shrink_when_idle()
+                        if should_shrink:
+                            break
+                if should_shrink and not self._waiting_queue and not self._closed:
+                    pass
+                elif self._closed and not self._waiting_queue:
                     return
-                if not self._waiting_queue:
+                elif not self._waiting_queue:
                     continue
-                task_id = self._waiting_queue.popleft()
+                else:
+                    task_id = self._waiting_queue.popleft()
+                    should_shrink = False
+            if should_shrink:
+                try:
+                    self.shrink_context(self._min_ctx)
+                except Exception:
+                    pass
+                continue
+            with self._lock:
                 self._promote_staged_ready_locked()
                 entry = self._tasks.get(task_id)
                 if entry is None or entry.cancel_requested or entry.state != "queued":
@@ -641,93 +844,59 @@ class InferenceScheduler:
                 self._active_reservation_bytes = reservation
 
             # Execute outside the scheduler lock so submissions & queued cancellations remain responsive,
-            # while only this single worker thread ever drives backend.generate().
+            # while _engine_op_lock serializes backend calls against explicit shrink_context().
             exec_start = time.monotonic()
             result: TaskExecutionResult
             try:
-                reservation = self._check_dispatch_headroom(entry.spec, already_loaded=already_loaded)
-                runtime = self.ensure_loaded()
+                with self._engine_op_lock:
+                    reservation = self._check_dispatch_headroom(entry.spec, already_loaded=already_loaded)
+                    runtime = self.ensure_loaded()
 
-                # Exact pre-dispatch token budget check (prompt + max_new_tokens <= effective_n_ctx).
-                prompt_tokens = self._backend.count_tokens(entry.spec.messages)
-                required_tokens = prompt_tokens + entry.spec.max_new_tokens
-                if required_tokens > runtime.effective_n_ctx:
-                    if self._dynamic_ctx_sizing:
-                        # D08: Session / grow-only 256-aligned n_ctx growth up to max_ctx.
-                        needed_ctx = calculate_context_size(
-                            prompt_tokens,
-                            entry.spec.max_new_tokens,
-                            min_ctx=self._min_ctx,
-                            max_ctx=self._max_ctx,
-                        )
-                        if needed_ctx > runtime.effective_n_ctx:
-                            new_batch = min(self._config.inference.n_batch, needed_ctx)
-                            new_ubatch = min(self._config.inference.n_ubatch, new_batch)
-                            grown_cfg = replace(
-                                self._config,
-                                inference=replace(
-                                    self._config.inference,
-                                    n_ctx=needed_ctx,
-                                    n_batch=new_batch,
-                                    n_ubatch=new_ubatch,
-                                ),
-                            )
-                            grown_budget = MemoryBudget.for_config(
-                                grown_cfg,
-                                unified_memory=self._memory_budget.unified_memory,
-                            )
-                            total_grown = (
-                                grown_budget.shared_weights_bytes
-                                + grown_budget.kv_slot_bytes
-                                + grown_budget.extra_buffers_bytes
-                                + entry.spec.extra_reservation_bytes
-                                + grown_budget.safety_margin_bytes
-                            )
-                            if total_grown > grown_budget.idle_machine_limit_bytes:
-                                raise ResourceLimitError(
-                                    f"Growing n_ctx to {needed_ctx} requires {total_grown} bytes, "
-                                    f"exceeding limit {grown_budget.idle_machine_limit_bytes}."
-                                )
-                            # Safely close & reload once on the single worker thread.
-                            self._backend.close()
-                            self.stats.close_count += 1
-                            with self._lock:
-                                self._config = grown_cfg
-                                self._memory_budget = grown_budget
-                                self._runtime_info = None
-                            runtime = self.ensure_loaded()
-                            self.stats.context_grow_count += 1
-                            self.stats.active_n_ctx = runtime.effective_n_ctx
+                    # Exact pre-dispatch token budget check (prompt + max_new_tokens <= effective_n_ctx).
+                    prompt_tokens = self._backend.count_tokens(entry.spec.messages)
+                    required_tokens = prompt_tokens + entry.spec.max_new_tokens
                     if required_tokens > runtime.effective_n_ctx:
-                        raise ContextOverflowError(
-                            f"Task {task_id!r} requires {required_tokens} tokens "
-                            f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
-                            f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
-                            details={
-                                "prompt_tokens": prompt_tokens,
-                                "max_new_tokens": entry.spec.max_new_tokens,
-                                "effective_n_ctx": runtime.effective_n_ctx,
-                            },
-                        )
+                        if self._dynamic_ctx_sizing:
+                            needed_ctx = self._target_ctx_for_tokens(
+                                prompt_tokens,
+                                entry.spec.max_new_tokens,
+                            )
+                            if needed_ctx > runtime.effective_n_ctx:
+                                runtime = self._apply_context_resize_locked_op(
+                                    target_n_ctx=needed_ctx,
+                                    extra_reservation_bytes=entry.spec.extra_reservation_bytes,
+                                    is_shrink=False,
+                                )
+                        if required_tokens > runtime.effective_n_ctx:
+                            raise ContextOverflowError(
+                                f"Task {task_id!r} requires {required_tokens} tokens "
+                                f"({prompt_tokens} prompt + {entry.spec.max_new_tokens} output), "
+                                f"exceeding effective n_ctx={runtime.effective_n_ctx}.",
+                                details={
+                                    "prompt_tokens": prompt_tokens,
+                                    "max_new_tokens": entry.spec.max_new_tokens,
+                                    "effective_n_ctx": runtime.effective_n_ctx,
+                                },
+                            )
 
-                # Always reset sequence / KV cache state between tasks to guarantee isolation.
-                effective_timeout = entry.spec.timeout_seconds
-                if entry.spec.deadline_monotonic is not None:
-                    rem = max(0.001, entry.spec.deadline_monotonic - time.monotonic())
-                    effective_timeout = min(effective_timeout, rem) if effective_timeout is not None else rem
+                    # Always reset sequence / KV cache state between tasks to guarantee isolation.
+                    effective_timeout = entry.spec.timeout_seconds
+                    if entry.spec.deadline_monotonic is not None:
+                        rem = max(0.001, entry.spec.deadline_monotonic - time.monotonic())
+                        effective_timeout = min(effective_timeout, rem) if effective_timeout is not None else rem
 
-                req = GenerationRequest(
-                    messages=list(entry.spec.messages),
-                    max_new_tokens=entry.spec.max_new_tokens,
-                    temperature=entry.spec.temperature,
-                    seed=entry.spec.seed,
-                    gbnf_grammar=entry.spec.gbnf_grammar,
-                    reset_kv_cache=True,
-                    timeout_seconds=effective_timeout,
-                )
-                self.stats.reset_count += 1
-                self.stats.generate_count += 1
-                reply = self._backend.generate(req)
+                    req = GenerationRequest(
+                        messages=list(entry.spec.messages),
+                        max_new_tokens=entry.spec.max_new_tokens,
+                        temperature=entry.spec.temperature,
+                        seed=entry.spec.seed,
+                        gbnf_grammar=entry.spec.gbnf_grammar,
+                        reset_kv_cache=True,
+                        timeout_seconds=effective_timeout,
+                    )
+                    self.stats.reset_count += 1
+                    self.stats.generate_count += 1
+                    reply = self._backend.generate(req)
                 exec_ms = (time.monotonic() - exec_start) * 1000.0
 
                 if entry.cancel_requested:
@@ -795,6 +964,7 @@ class InferenceScheduler:
                     self._active_task_id = None
                     self._active_reservation_bytes = 0
                     self._last_workspace_id = entry.spec.workspace_id
+                    self._last_task_completed_at = time.monotonic()
 
             with self._lock:
                 entry.state = result.status

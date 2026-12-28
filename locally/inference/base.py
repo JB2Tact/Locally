@@ -107,6 +107,14 @@ class InferenceBackend(ABC):
     def close(self) -> None:
         """Release model resources safely. Calling close() multiple times must be safe."""
 
+    def resize_context(self, new_n_ctx: int) -> RuntimeInfo:
+        """Resize active KV context window in-place while preserving loaded model weights.
+
+        Backends that do not support in-place context resizing raise NotImplementedError
+        so callers can fall back to close()+load().
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not implement resize_context().")
+
     def __enter__(self) -> "InferenceBackend":
         return self
 

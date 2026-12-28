@@ -320,6 +320,7 @@ class TestPhase3LiveAndRuntime(unittest.TestCase):
             backend=backend,
             config=cfg_small,
             dynamic_ctx_sizing=True,
+            prefer_context_resize=False,
             min_ctx=256,
             max_ctx=2048,
         )
