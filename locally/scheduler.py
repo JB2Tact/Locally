@@ -541,7 +541,11 @@ class InferenceScheduler:
                 else self._reservation_for(spec)
             )
         )
-        required_gpu = incremental if already_loaded else self._reservation_for(spec)
+        required_gpu = (
+            incremental
+            if already_loaded
+            else self._memory_budget.shared_weights_bytes + self._reservation_for(spec)
+        )
 
         if self._headroom_provider is None:
             return required_host
